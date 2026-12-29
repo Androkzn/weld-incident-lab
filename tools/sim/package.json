@@ -1,0 +1,16 @@
+{
+  "name": "@weld/sim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/cli.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@weld/contracts": "*",
+    "@weld/core": "*",
+    "@weld/synth": "*"
+  }
+}

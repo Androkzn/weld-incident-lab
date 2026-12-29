@@ -1,0 +1,199 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.cell {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+/*
+ * Enough for the job line of a weld on two lines, and for the kind of cell and the review state on one.
+ * The job line keeps its width in a narrow window, or a part number would break at its hyphen.
+ */
+.table th:nth-child(3) {
+  width: 12rem;
+  min-width: 12rem;
+}
+
+.table th:nth-child(4) {
+  width: 9.75rem;
+}
+
+.table th:last-child {
+  width: 9rem;
+}
+
+/* A date never breaks at its hyphens; the time may go below it. */
+.table th:nth-child(6) {
+  width: 6.25rem;
+  min-width: 5.75rem;
+}
+
+.table th {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+
+/* The transform makes the row the containing block of the stretched link in browsers where
+   position alone does not. */
+.row {
+  position: relative;
+  transform: translate(0);
+}
+
+.row:hover,
+.row:focus-within {
+  background: var(--color-accent-soft);
+}
+
+.row:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.calm {
+  color: var(--color-muted);
+}
+
+.link {
+  font-weight: 700;
+}
+
+.link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.cellLabel {
+  display: none;
+}
+
+.value {
+  min-width: 0;
+}
+
+.status {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.why {
+  display: grid;
+  justify-items: start;
+  width: fit-content;
+  gap: var(--space-1);
+  min-width: 11rem;
+}
+
+.reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.tags > span {
+  gap: 5px;
+}
+
+/* Makes room for the columns that keep their width. */
+@media (max-width: 79rem) {
+  .table th,
+  .cell {
+    padding-right: var(--space-1);
+  }
+}
+
+@media (max-width: 68rem) {
+  .table,
+  .table tbody,
+  .row {
+    display: block;
+  }
+
+  /* Kept for screen readers; each card shows its own labels. */
+  .head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .row {
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+
+  .cell {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-1) 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .cellLabel {
+    display: block;
+  }
+
+  .why {
+    min-width: 0;
+  }
+}
+
+/* Narrow cards pair the short facts, so more than one weld fits on a phone screen. */
+@media (max-width: 68rem) {
+  .row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-3);
+  }
+
+  .cell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-content: start;
+  }
+
+  .cell:nth-child(-n + 3),
+  .cell:last-child {
+    grid-column: 1 / -1;
+  }
+
+  /* The badge and the reason speak for themselves; their labels stay for the other facts. */
+  .cell:nth-child(-n + 3) .cellLabel {
+    display: none;
+  }
+}
+
+/* A wide card reads like the table: finding, reason and weld on one line, the six other facts below. */
+@media (min-width: 40.01rem) and (max-width: 68rem) {
+  .row {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .cell:nth-child(-n + 3) {
+    grid-column: span 2;
+  }
+
+  .cell:last-child {
+    grid-column: auto;
+  }
+}

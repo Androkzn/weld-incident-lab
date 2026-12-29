@@ -1,0 +1,52 @@
+/* The only outline of the header in the accent colour: found at once, and still quieter than the page. */
+.tour {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-4) 0 var(--space-3);
+  border: 1px solid var(--color-header-accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-header-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.tour svg {
+  color: var(--color-header-accent);
+}
+
+.tour:hover:enabled {
+  background: var(--color-header-raised);
+}
+
+.tour:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+@media (max-width: 720px) {
+  /* As large as the picture of the author above it. The button keeps its name for assistive technology. */
+  .tour {
+    grid-area: 1 / 3;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .words {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour {
+    transition: none;
+  }
+}

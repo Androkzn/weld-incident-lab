@@ -1,0 +1,48 @@
+{
+  "name": "weld-review",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "db",
+    "tools/*"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "simulate": "npm run start -w @weld/sim --",
+    "db:migrate": "npm run migrate -w @weld/db",
+    "db:seed": "npm run seed -w @weld/db --",
+    "measure": "npm run measure -w @weld/db && npm run measure:load -w @weld/db",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:unit": "npm test -w @weld/core -w @weld/synth -w @weld/sim -w @weld/web",
+    "test:integration": "npm test -w @weld/db -w @weld/api",
+    "e2e": "npm run e2e -w @weld/web --if-present",
+    "audit:prod": "npm audit --omit=dev --audit-level=high",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run db:up && npm run test:integration && npm run build && npm run e2e && npm run audit:prod"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
+  }
+}

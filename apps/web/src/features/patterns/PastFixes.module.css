@@ -1,0 +1,19 @@
+.past h4 {
+  margin: 0 0 2px;
+  font-size: var(--text-sm);
+}
+
+.past ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.past li {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--color-line-strong);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}

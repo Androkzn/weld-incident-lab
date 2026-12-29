@@ -1,0 +1,251 @@
+.example {
+  --state: var(--hero-calm);
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--color-header-line);
+  border-radius: 16px;
+  background: var(--hero-panel);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 40%);
+}
+
+.example[data-phase='below'],
+.example[data-phase='flagged'] {
+  --state: var(--hero-alert);
+}
+
+.picture {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 8 / 2.8;
+  overflow: hidden;
+  background: #000000;
+}
+
+@media (max-width: 860px) {
+  .picture {
+    aspect-ratio: 8 / 3.2;
+  }
+}
+
+.picture video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The camera is monochrome. The tint makes the arc read as light and heat, and changes no brightness. */
+.picture::after {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 46%, #ffffff 0 9%, #ffd9a0 17%, #ff9d4d 30%, #ff8a3d 100%);
+  content: '';
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.picture[data-infrared='true']::after {
+  content: none;
+}
+
+.verdict {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 1;
+  padding: 5px var(--space-3);
+  border-radius: 999px;
+  background: var(--state);
+  color: var(--hero-panel);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.toggle {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-header-line);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 45%);
+  color: var(--color-header-text);
+  cursor: pointer;
+}
+
+/* Meant to be pressed: the one button of the page that shimmers, until someone has tried it. */
+.infrared {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--space-4) 0 var(--space-3);
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 999px;
+  background: var(--infrared) 0 0 / 300% 100%;
+  box-shadow: 0 0 16px var(--infrared-glow);
+  color: var(--color-header-text);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* No room beside the verdict. */
+@container (max-width: 420px) {
+  .infrared {
+    top: auto;
+    right: auto;
+    bottom: var(--space-3);
+    left: var(--space-3);
+  }
+}
+
+.infrared[data-inviting='true'] {
+  animation:
+    shimmer 5s linear infinite,
+    glow 2.4s ease-in-out infinite;
+}
+
+/* The way back needs no invitation. */
+.infrared[data-on='true'] {
+  background: rgb(0 0 0 / 60%);
+  box-shadow: none;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -300% 0;
+  }
+}
+
+@keyframes glow {
+  50% {
+    box-shadow:
+      0 0 0 5px rgb(255 255 255 / 14%),
+      0 0 30px var(--infrared-glow);
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .infrared[data-inviting='true'] {
+    animation: none;
+  }
+}
+
+.infrared:hover,
+.toggle:hover {
+  border-color: var(--color-header-text);
+}
+
+.signal {
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.signal svg {
+  display: block;
+  width: 100%;
+  height: 72px;
+}
+
+.reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  margin-bottom: var(--space-2);
+  color: var(--hero-muted);
+  font-size: var(--text-sm);
+}
+
+.reading strong {
+  color: var(--hero-calm);
+  font-size: var(--text-lg);
+}
+
+.reading strong[data-outside='true'] {
+  color: var(--hero-alert);
+}
+
+.limits {
+  margin-left: auto;
+}
+
+.window {
+  fill: rgb(255 255 255 / 9%);
+}
+
+.limit {
+  stroke: rgb(255 255 255 / 45%);
+  stroke-dasharray: 5 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.outside {
+  fill: var(--hero-alert);
+  opacity: 0.24;
+}
+
+.trace,
+.ahead {
+  fill: none;
+  stroke: var(--hero-calm);
+  stroke-linejoin: round;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.ahead {
+  opacity: 0.25;
+}
+
+.cursor {
+  stroke: var(--color-header-text);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  color: var(--hero-muted);
+  font-size: var(--text-sm);
+}
+
+.caption > span {
+  flex: 1 1 14rem;
+}
+
+.open {
+  min-height: 34px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-header-accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-header-text);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.open:hover:enabled {
+  background: var(--color-header-raised);
+}
+
+.open:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}

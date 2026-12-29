@@ -1,0 +1,474 @@
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+/* Switch */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-width: 0;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+}
+
+.switch label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 var(--space-6);
+  border-radius: 999px;
+  color: var(--color-accent-strong);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.switch label:hover {
+  background: var(--color-accent-soft);
+}
+
+.switch label:has(:checked) {
+  background: var(--color-accent);
+  color: var(--color-header-text);
+}
+
+.switch label:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Covers its label. */
+.switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.legend {
+  color: var(--color-muted);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.legend[data-view='company'] {
+  color: var(--color-accent-strong);
+}
+
+/* Map. Three lanes from left to right: upkeep, people, robot cells. Whatever is hidden keeps its place. */
+.map {
+  --outline: var(--space-4);
+  display: grid;
+  grid-template:
+    'signin         .           watch     .           events      events-upkeep upkeep    upkeep-db db' 1fr
+    'signin-browser .           .         .           .           .             .         .         db' 28px
+    'browser        browser-cdn cdn       cdn-gate    gate        gate-api      api       api-db    db' 1fr
+    '.              .           cdn-files .           .           .             queue-api .         db-standby' 28px
+    'cell           cell-files  files     files-queue files-queue files-queue   queue     .         standby' 1fr
+    / minmax(0, 1fr) 34px minmax(0, 1fr) 34px minmax(0, 1fr) 34px minmax(0, 1fr) 34px minmax(0, 1fr);
+  padding: calc(var(--space-5) + var(--outline));
+  padding-left: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+/* Around everything that runs at the provider. */
+.provider {
+  position: relative;
+  grid-area: 1 / 3 / -1 / -1;
+  margin: calc(-1 * var(--outline));
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 16px;
+}
+
+.provider img {
+  position: absolute;
+  top: -12px;
+  right: var(--space-4);
+  padding: 0 var(--space-2);
+  background: var(--color-surface);
+}
+
+.part {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 12px;
+  background: var(--color-surface-sunken);
+  line-height: 1.3;
+}
+
+.part > img,
+.part > svg {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+
+.part > svg {
+  padding: 5px;
+  background: var(--color-accent-soft);
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+/* Both jobs lie on one place, so that the part keeps its size when they change. */
+.job {
+  display: grid;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-wrap: balance;
+}
+
+.job > * {
+  grid-area: 1 / 1;
+}
+
+/* Something new in a part that is there already. */
+.part:not([data-new]) [data-job='company'] {
+  color: var(--color-accent-strong);
+  font-weight: 700;
+}
+
+.map[data-view='today'] [data-new],
+.map[data-view='today'] [data-job='company'],
+.map[data-view='company'] [data-job='today']:not(:only-child) {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.part[data-new] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.part[data-new] > svg {
+  background: var(--color-surface);
+}
+
+.part[data-new]::after {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-header-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 20px;
+  content: 'New';
+}
+
+/* A line and a head along the direction of writing: a vertical arrow is the same drawing. */
+.arrow {
+  --ink: var(--color-line-strong);
+  position: relative;
+}
+
+.arrow[data-new] {
+  --ink: var(--color-accent);
+}
+
+.arrow[data-across] {
+  writing-mode: vertical-rl;
+}
+
+.arrow[data-back] {
+  rotate: 180deg;
+}
+
+.arrow::before,
+.arrow::after {
+  position: absolute;
+  border: 0 solid var(--ink);
+  content: '';
+}
+
+.arrow::before {
+  inset-block-start: calc(50% - 1px);
+  inset-inline: 4px 5px;
+  border-block-start-width: 2px;
+}
+
+.arrow::after {
+  inset-block-start: calc(50% - 4px);
+  inset-inline-end: 5px;
+  width: 8px;
+  height: 8px;
+  border-block-start-width: 2px;
+  border-inline-end-width: 2px;
+  transform: rotate(45deg);
+}
+
+/* Changes. The columns are the same in both halves and in their titles, so that the eye can run down them. */
+.changes {
+  --arrow: 28px;
+  padding: var(--space-5) var(--space-5) var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+.changes h3 {
+  margin-bottom: var(--space-3);
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+.titles,
+.changes ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 56px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes ul {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(3, auto);
+}
+
+.titles > div,
+.changes li {
+  display: grid;
+  grid-template-columns: 40px 8rem 10.75rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.titles > div {
+  padding-bottom: 6px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.titles span {
+  grid-column: 3;
+}
+
+.titles b {
+  padding-left: var(--arrow);
+}
+
+.changes li {
+  padding: 10px 0;
+  border-top: 1px solid var(--color-line);
+  font-size: 1.0625rem;
+}
+
+.changes svg {
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--color-accent-soft);
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.changes span {
+  color: var(--color-muted);
+}
+
+.changes b {
+  color: var(--color-accent-strong);
+}
+
+.changes li > b::before {
+  display: inline-block;
+  width: var(--arrow);
+  color: var(--color-line-strong);
+  content: '\2192';
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+}
+
+.foot p {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.foot a {
+  font-weight: 700;
+}
+
+@media (min-width: 561px) {
+  /* The titles above say it. Here for a screen reader only. */
+  .who {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1160px) {
+  /* Too narrow for words beside the icon. */
+  .part {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    padding: var(--space-3) var(--space-2);
+    text-align: center;
+  }
+
+  .titles,
+  .changes ul {
+    grid-auto-flow: row;
+    grid-template: none / minmax(0, 1fr);
+  }
+
+  .titles > :last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  /* The same map, turned: its lanes run from top to bottom. */
+  .map {
+    grid-template:
+      'signin        signin-browser browser     .         cell' 1fr
+      '.             .              browser-cdn .         cell-files' 36px
+      'watch         .              cdn         cdn-files files' 1fr
+      '.             .              cdn-gate    .         files-queue' 24px
+      'events        .              gate        .         files-queue' 1fr
+      'events-upkeep .              gate-api    .         files-queue' 24px
+      'upkeep        .              api         queue-api queue' 1fr
+      'upkeep-db     .              api-db      .         .' 24px
+      'db            db             db          db-standby standby' 1fr
+      / minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr);
+    padding: calc(var(--space-4) + var(--outline));
+    padding-top: var(--space-5);
+  }
+
+  .provider {
+    grid-area: 3 / 1 / -1 / -1;
+  }
+
+  .provider img {
+    right: auto;
+    left: var(--space-2);
+  }
+
+  .arrow {
+    writing-mode: vertical-rl;
+  }
+
+  .arrow[data-across] {
+    writing-mode: horizontal-tb;
+  }
+}
+
+@media (max-width: 560px) {
+  .switch {
+    width: 100%;
+  }
+
+  .switch label {
+    padding: 0;
+  }
+
+  .map {
+    --outline: 10px;
+    grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr) 20px minmax(0, 1fr);
+    padding: var(--space-5) calc(6px + var(--outline)) calc(6px + var(--outline));
+  }
+
+  .part {
+    padding: var(--space-3) var(--space-1) var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  /* Beside the arrow that ends at the middle of the part. */
+  .part[data-new]::after {
+    right: -2px;
+    padding: 0 6px;
+  }
+
+  .provider img {
+    top: -13px;
+    height: 18px;
+  }
+
+  .job {
+    font-size: var(--text-xs);
+  }
+
+  .changes {
+    padding: var(--space-4) var(--space-4) var(--space-1);
+  }
+
+  /* Each value says itself whose it is. */
+  .titles,
+  .changes li > b::before {
+    display: none;
+  }
+
+  .who {
+    font-weight: 400;
+  }
+
+  .changes li {
+    grid-template-columns: 40px minmax(0, 1fr);
+    font-size: var(--text-md);
+  }
+
+  .changes svg {
+    grid-row: span 3;
+  }
+
+  .changes li > * {
+    grid-column: 2;
+  }
+
+  .changes li > svg {
+    grid-column: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .part,
+  .arrow,
+  .job > * {
+    transition:
+      opacity 0.25s,
+      visibility 0.25s;
+  }
+}

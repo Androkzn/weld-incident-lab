@@ -1,0 +1,82 @@
+.results {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) 3px;
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+/* The outer columns stand flush with the heading above and the note below. */
+.table th:first-child {
+  padding-left: 0;
+}
+
+.table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.table thead th {
+  font-size: var(--text-xs);
+}
+
+/* Too narrow for nine columns: each parameter becomes a labelled list, so nothing scrolls sideways. */
+@container (max-width: 720px) {
+  .table,
+  .table tbody,
+  .table tr,
+  .table tbody th,
+  .table td {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .table tbody th,
+  .table td {
+    border: 0;
+    padding: 2px 0;
+  }
+
+  .table td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    color: var(--color-muted);
+  }
+}
+
+.digest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.digest code {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}

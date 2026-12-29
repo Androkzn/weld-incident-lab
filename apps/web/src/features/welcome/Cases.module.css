@@ -1,0 +1,185 @@
+.section {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.cases {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cases li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+.cases h3 {
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.cases h3 + p {
+  color: var(--color-muted);
+}
+
+.statuses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  margin-top: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-strong);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.open:hover:enabled {
+  text-decoration: underline;
+}
+
+.open:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.cases .rest {
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-color: transparent;
+  background: linear-gradient(160deg, var(--hero-from) 30%, var(--hero-to));
+  color: var(--color-header-text);
+}
+
+.rest h3 {
+  font-size: 1.375rem;
+}
+
+.cases .rest h3 + p {
+  color: var(--hero-muted);
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.window {
+  fill: var(--chart-window);
+}
+
+.limit {
+  stroke: var(--chart-window-edge);
+  stroke-dasharray: 4 4;
+}
+
+.trace,
+.drop,
+.other {
+  fill: none;
+  stroke: var(--chart-line);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.outside {
+  fill: var(--status-out-bg);
+}
+
+.drop {
+  stroke: var(--status-out);
+}
+
+.drop[data-doubted='true'] {
+  stroke: var(--chart-line);
+}
+
+.drop[data-late='true'] {
+  stroke-dasharray: 4 3;
+}
+
+.other {
+  stroke: var(--status-unverified);
+  stroke-dasharray: 2 3;
+}
+
+.uncertain {
+  stroke: var(--status-unverified-line);
+  stroke-dasharray: 3 3;
+}
+
+.hatch {
+  fill: var(--status-unverified-line);
+  opacity: 0.35;
+}
+
+.question {
+  fill: var(--status-unverified);
+  font-size: 28px;
+  font-weight: 750;
+  text-anchor: middle;
+}
+
+.film rect {
+  fill: var(--color-line);
+}
+
+.film text {
+  fill: var(--color-ink);
+  stroke: var(--color-surface);
+  stroke-width: 4;
+  font-size: 11px;
+  font-weight: 650;
+  paint-order: stroke;
+  text-anchor: middle;
+}
+
+@media (max-width: 1100px) {
+  .cases {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* On a phone the cards stand in one row to swipe through, with the next one in sight. */
+@media (max-width: 620px) {
+  .cases {
+    grid-auto-columns: 84%;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    gap: var(--space-3);
+    margin: 0 calc(-1 * var(--space-4));
+    padding: 0 var(--space-4) var(--space-2);
+    overflow-x: auto;
+    scroll-padding: 0 var(--space-4);
+    scroll-snap-type: x mandatory;
+  }
+
+  .cases li {
+    scroll-snap-align: start;
+  }
+}

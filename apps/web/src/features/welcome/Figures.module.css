@@ -1,0 +1,108 @@
+.figures {
+  position: relative;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+/* One bar that narrows from everything recorded to what a person has to see. */
+.figures dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--color-header-line);
+  border-radius: 14px;
+  background: var(--color-header-raised);
+}
+
+/* The value is read first, the term stays first for a screen reader. */
+.figures dl > div {
+  position: relative;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3) 30px;
+}
+
+.figures dl > div:first-child {
+  padding-left: var(--space-5);
+}
+
+/* The arrow head between two steps. */
+.figures dl > div:not(:last-child)::after {
+  position: absolute;
+  top: 50%;
+  right: -1px;
+  width: 34px;
+  aspect-ratio: 1;
+  border: solid var(--color-header-line);
+  border-width: 1px 1px 0 0;
+  content: '';
+  transform: translateY(-50%) scaleX(0.42) rotate(45deg);
+  transform-origin: right;
+}
+
+.figures dl > div:last-child {
+  background: linear-gradient(90deg, transparent, rgb(255 139 120 / 20%));
+}
+
+.figures dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: clamp(1.375rem, 2.15vw, 1.875rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.figures dt {
+  color: var(--hero-muted);
+  font-size: var(--text-md);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.figures svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--color-header-accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.figures [data-figure='flagged'] dd,
+.figures [data-figure='flagged'] svg {
+  color: var(--hero-alert);
+  stroke: currentColor;
+}
+
+@media (max-width: 620px) {
+  .figures dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .figures dl > div,
+  .figures dl > div:first-child {
+    padding: 10px var(--space-4);
+  }
+
+  .figures dl > div:not(:last-child)::after {
+    top: auto;
+    right: 50%;
+    bottom: 0;
+    width: 22px;
+    border-width: 0 1px 1px 0;
+    transform: translate(50%, 0) scaleY(0.42) rotate(45deg);
+    transform-origin: bottom;
+  }
+}

@@ -1,0 +1,31 @@
+.welcome {
+  --hero-overlap: 336px;
+}
+
+/* The links to the sections glide, unless the visitor asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.welcome) {
+    scroll-behavior: smooth;
+  }
+}
+
+.welcome .body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 72px;
+  padding-top: 60px;
+  padding-bottom: 72px;
+}
+
+@media (max-width: 860px) {
+  /* The shops stand one above the other here, all of them on the dark part. */
+  .welcome {
+    --hero-overlap: 790px;
+  }
+
+  .welcome .body {
+    gap: 48px;
+    padding-top: 44px;
+    padding-bottom: 48px;
+  }
+}

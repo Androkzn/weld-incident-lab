@@ -1,0 +1,100 @@
+.section {
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* Titles, facts and answers line up across a row. */
+.problems {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.problems li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--color-accent-soft);
+}
+
+.icon svg {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.problems h3 {
+  font-size: 1.0625rem;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+.problems p {
+  grid-column: 1 / -1;
+  text-wrap: pretty;
+}
+
+.problems .fact {
+  align-self: start;
+  color: var(--color-muted);
+}
+
+.fact strong {
+  display: block;
+  color: var(--color-accent-strong);
+  font-size: 2rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.fact a {
+  color: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* What the product does about it. */
+.problems .answer {
+  align-self: start;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line);
+  font-weight: 550;
+}
+
+@media (max-width: 1000px) {
+  .problems {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 660px) {
+  .problems {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .problems li {
+    padding: var(--space-4);
+  }
+}
