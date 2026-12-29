@@ -1,0 +1,157 @@
+.view,
+.figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+/* The previous period stays readable while the next one loads, but visibly not current. */
+.stale > div,
+.stale > section {
+  opacity: 0.6;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.periods {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.period {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.period + .period {
+  border-left: 0;
+}
+
+.period:first-of-type {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.period:last-of-type {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.period:has(input:checked) {
+  background: var(--color-header);
+  color: var(--color-header-text);
+}
+
+.period:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.headline {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-left: var(--space-1) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.found {
+  border-left-color: var(--status-out);
+}
+
+.found > svg {
+  color: var(--status-out);
+}
+
+.words {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.sentence {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.tileLink:hover {
+  border-color: var(--color-accent);
+}
+
+.tileLabel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.figure {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tileLink .figure {
+  color: var(--color-accent-strong);
+}
+
+.rankings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.skeleton {
+  height: 6rem;
+}
+
+@media (max-width: 60rem) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rankings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

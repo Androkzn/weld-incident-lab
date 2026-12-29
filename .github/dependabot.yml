@@ -1,0 +1,23 @@
+version: 2
+updates:
+  # The root lock file covers every npm workspace.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # One pull request for routine updates; majors arrive one at a time.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # The types have to match the Node version that runs the API.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # The linter does not support TypeScript 7 yet.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

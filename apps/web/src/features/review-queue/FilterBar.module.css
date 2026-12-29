@@ -1,0 +1,99 @@
+.bar {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.row[hidden] {
+  display: none;
+}
+
+.find {
+  flex: 0 1 15rem;
+  min-width: 0;
+}
+
+.statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--text-sm);
+}
+
+/* The same distance to the controls as in a field, so that all labels stand on one line. */
+.statuses legend {
+  padding: 0 0 var(--space-1);
+  font-weight: 600;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+}
+
+.field {
+  min-width: 0;
+}
+
+.control {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* One line above the table at every width, down to the one where the table turns into cards. */
+@media (min-width: 68.01rem) and (max-width: 81rem) {
+  .row {
+    gap: var(--space-2);
+  }
+
+  /* Still shows its whole placeholder. */
+  .find {
+    flex: 1 1 11.75rem;
+    max-width: 15rem;
+  }
+
+  .statuses {
+    column-gap: var(--space-2);
+  }
+
+  .toggle svg {
+    display: none;
+  }
+
+  .row .control,
+  .row button {
+    padding: 0 var(--space-2);
+    font-size: var(--text-sm);
+  }
+}
+
+@media (max-width: 40rem) {
+  .row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .find,
+  .statuses {
+    grid-column: 1 / -1;
+  }
+
+  /* The counts above show the same pictures; without them here the three statuses fit one line. */
+  .toggle svg {
+    display: none;
+  }
+}

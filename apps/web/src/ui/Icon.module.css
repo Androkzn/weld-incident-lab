@@ -1,0 +1,16 @@
+.icon {
+  flex: none;
+  vertical-align: -0.17em;
+}
+
+.labelled {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* As tall as one line, which centres the picture on the first line at any text size. */
+.labelled > .icon {
+  height: 1lh;
+}

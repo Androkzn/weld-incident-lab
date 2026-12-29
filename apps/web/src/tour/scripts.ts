@@ -1,0 +1,131 @@
+import type { Role } from '@weld/contracts'
+
+/** One stop of a tour: where the person looks, what they say about it, and whether they press it. */
+export type Stop = {
+  /** The element the pointer goes to: the first one on the page with this `data-tour` value. */
+  mark: string
+  /** The part of the page kept in the light, when it is more than the element itself. */
+  show?: string
+  /** Said by the person. True for every shop and every record, so it names no figure. */
+  text: string
+  /**
+   * The element is really pressed. Only for what changes the screen and nothing else: a decision is
+   * recorded, and a file downloaded, by the visitor alone.
+   */
+  press?: true
+  /** How long to watch what the press did, when it takes longer than a glance. */
+  holdMs?: number
+  /** Passed over when the page does not have it: a record without a clip has nothing to play. */
+  optional?: true
+}
+
+/** The working day of each role, from the page it starts on (see LANDING). */
+export const TOURS: Record<Role, readonly Stop[]> = {
+  qa: [
+    { mark: 'awaiting-review', text: 'These welds are waiting for a person. I start here.' },
+    { mark: 'why-listed', show: 'weld-row', text: 'Each row says why the weld is on my list.' },
+    {
+      mark: 'weld-link',
+      show: 'weld-row',
+      text: 'I open the top one: it was outside its limits the longest.',
+      press: true,
+    },
+    { mark: 'weld-summary', text: 'This tells me what happened, how far and for how long.' },
+    {
+      mark: 'zoom',
+      show: 'signals',
+      text: 'I zoom in on the moment it crossed the limit.',
+      press: true,
+      optional: true,
+    },
+    {
+      mark: 'other-signal',
+      show: 'signals',
+      text: 'Did other signals move too? That helps me find the cause.',
+      optional: true,
+    },
+    {
+      mark: 'infrared',
+      show: 'player',
+      text: 'I turn on false colours to see changes in the pool.',
+      press: true,
+      optional: true,
+    },
+    {
+      mark: 'play',
+      show: 'stage',
+      text: 'I press play: what does the pool do at that moment?',
+      press: true,
+      // The clip runs from just before the excursion to its end.
+      holdMs: 5000,
+      optional: true,
+    },
+    {
+      mark: 'decide-inspect',
+      show: 'decision',
+      text: 'I choose Inspect: a person checks the weld itself.',
+      press: true,
+    },
+  ],
+  manager: [
+    { mark: 'headline', text: 'I read this first: does any cell stand out?' },
+    { mark: 'period-90d', text: 'Was it like this before? I switch to 90 days.', press: true },
+    { mark: 'trend', text: 'I look at the whole shop by day: is the rate going up?' },
+    {
+      mark: 'by-cell-rate',
+      show: 'by-cell',
+      text: 'The small line is the shop average. Which bar is past it?',
+    },
+    {
+      mark: 'by-procedure-rate',
+      show: 'rankings',
+      text: 'The cell or the procedure? I compare both.',
+    },
+    { mark: 'by-cell-rate', show: 'by-cell', text: 'I open the welds behind this number.', press: true },
+    {
+      mark: 'why-listed',
+      show: 'weld-list',
+      text: 'The same reason in most rows? Then I know where to look.',
+    },
+  ],
+  auditor: [
+    {
+      mark: 'review-state',
+      show: 'weld-row',
+      text: 'I take one as a sample. What was decided, and by whom?',
+    },
+    {
+      mark: 'weld-link',
+      show: 'weld-row',
+      text: 'Does the record support that decision? I open it.',
+      press: true,
+    },
+    { mark: 'weld-facts', text: 'Joint, procedure revision, operator: can I trace it?' },
+    {
+      mark: 'zoom',
+      show: 'signals',
+      text: 'I look for myself: how far was it outside the limit?',
+      press: true,
+      optional: true,
+    },
+    {
+      mark: 'rule',
+      show: 'check-results',
+      text: 'Rules change. This result keeps the version that was used.',
+    },
+    { mark: 'history', text: 'Who decided what, and when. Nothing is overwritten.' },
+    { mark: 'evidence', text: 'What this record cannot prove is listed first.' },
+    {
+      mark: 'export',
+      show: 'decision',
+      text: 'One signed file for my report. A later change would show.',
+    },
+  ],
+}
+
+/** What the visitor can do next, on the page where the tour of the role ends. */
+export const YOUR_TURN: Record<Role, string> = {
+  qa: 'Record this decision, or go back and open another weld.',
+  manager: 'Open one of these welds, or go back to the overview.',
+  auditor: 'Export the file, or check another weld.',
+}

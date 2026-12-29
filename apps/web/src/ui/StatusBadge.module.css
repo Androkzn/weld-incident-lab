@@ -1,0 +1,37 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.out {
+  color: var(--status-out);
+  background: var(--status-out-bg);
+  border-color: var(--status-out-line);
+}
+
+.unverified {
+  color: var(--status-unverified);
+  background: var(--status-unverified-bg);
+  border-color: var(--status-unverified-line);
+}
+
+.inWindow {
+  color: var(--status-in);
+  background: var(--status-in-bg);
+  border-color: var(--status-in-line);
+}
+
+.notMeasured {
+  color: var(--color-muted);
+  background: transparent;
+  border-color: var(--color-line-strong);
+  border-style: dashed;
+}

@@ -1,0 +1,115 @@
+/*
+ * In the place of the control bar. No wider than this: the text invites the visitor to press a button in
+ * the side column of a weld, which begins 227px right of the middle of a window of 1440px.
+ */
+.card {
+  position: fixed;
+  right: 0;
+  bottom: var(--space-4);
+  left: 0;
+  z-index: 22;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  width: min(27.5rem, 100% - 2 * var(--space-3));
+  margin: 0 auto;
+  padding: var(--space-4);
+  border-radius: 20px;
+  background: var(--color-header);
+  box-shadow: var(--tour-shadow);
+  color: var(--color-header-text);
+  animation: arrive 0.3s ease-out;
+}
+
+.card :focus-visible {
+  outline-color: var(--color-header-accent);
+}
+
+.words h2 {
+  font-size: var(--text-xl);
+}
+
+.words p,
+.or {
+  color: var(--color-header-muted);
+}
+
+.failure,
+.explore,
+.or,
+.others {
+  grid-column: 1 / -1;
+}
+
+.or {
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.others {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.explore,
+.follow {
+  min-height: 48px;
+  border: 1px solid var(--color-header-line);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.explore {
+  border-color: transparent;
+  background: var(--color-accent);
+}
+
+.explore:hover {
+  background: var(--color-accent-strong);
+}
+
+.follow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-align: left;
+  transition: opacity 0.2s;
+}
+
+.follow:hover {
+  border-color: var(--color-header-accent);
+  background: var(--color-header-raised);
+}
+
+.follow[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+
+@media (max-width: 480px) {
+  .card {
+    bottom: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}

@@ -1,0 +1,571 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Weld Review (synthetic data). CloudFront, S3, HTTP API, Lambda and RDS PostgreSQL.
+
+Parameters:
+  StageName:
+    Type: String
+    Default: demo
+    AllowedPattern: '^[a-z][a-z0-9-]{0,11}$'
+    Description: Environment name used in resource names and tags. It is not an API Gateway stage.
+  DbInstanceClass:
+    Type: String
+    Default: db.t4g.micro
+    AllowedPattern: '^db\.[a-z0-9]+\.[a-z0-9]+$'
+  KeepWarm:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Call the API function every 5 minutes so that a visitor does not wait for a cold start.
+  DemoSignIn:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Demo sign-in on a public URL lets anyone sign in. The data is synthetic.
+  SiteDomain:
+    Type: String
+    Default: ''
+    AllowedPattern: '^([a-z0-9-]+\.)*[a-z0-9-]*$'
+    Description: Own address of the site, such as weld-review.example.com. Empty for the CloudFront address.
+  CertificateArn:
+    Type: String
+    Default: ''
+    AllowedPattern: '^(arn:aws:acm:us-east-1:.+)?$'
+    Description: Issued ACM certificate for SiteDomain. CloudFront accepts only certificates from us-east-1.
+
+Conditions:
+  KeepApiWarm: !Equals [!Ref KeepWarm, 'true']
+  IsDemo: !Equals [!Ref DemoSignIn, 'true']
+  HasDomain: !Not [!Equals [!Ref SiteDomain, '']]
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    Handler: index.handler
+    Tags:
+      Project: weld-review
+      Stage: !Ref StageName
+
+Resources:
+  # Network: two private subnets and nothing that routes to the internet (no IGW, NAT or endpoints).
+
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.20.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - { Key: Name, Value: !Sub 'weld-review-${StageName}' }
+        - { Key: Project, Value: weld-review }
+        - { Key: Stage, Value: !Ref StageName }
+
+  # RDS requires a subnet group that spans two availability zones, even for a single-AZ instance.
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags:
+        - { Key: Name, Value: !Sub 'weld-review-${StageName}-a' }
+        - { Key: Project, Value: weld-review }
+        - { Key: Stage, Value: !Ref StageName }
+
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.2.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      Tags:
+        - { Key: Name, Value: !Sub 'weld-review-${StageName}-b' }
+        - { Key: Project, Value: weld-review }
+        - { Key: Stage, Value: !Ref StageName }
+
+  # The rules between the two groups are separate resources: inline rules that name each other are a
+  # circular dependency. The loopback rules only replace the default "allow all" egress rule.
+  FunctionSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Weld Review functions
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - { IpProtocol: '-1', CidrIp: 127.0.0.1/32, Description: Replaces the default allow-all rule }
+      Tags:
+        - { Key: Project, Value: weld-review }
+        - { Key: Stage, Value: !Ref StageName }
+
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Weld Review database
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - { IpProtocol: '-1', CidrIp: 127.0.0.1/32, Description: Replaces the default allow-all rule }
+      Tags:
+        - { Key: Project, Value: weld-review }
+        - { Key: Stage, Value: !Ref StageName }
+
+  FunctionToDatabaseEgress:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !GetAtt FunctionSecurityGroup.GroupId
+      DestinationSecurityGroupId: !GetAtt DatabaseSecurityGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+
+  DatabaseFromFunctionIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !GetAtt DatabaseSecurityGroup.GroupId
+      SourceSecurityGroupId: !GetAtt FunctionSecurityGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+
+  # Database. Secrets are created by deploy.sh before the first deployment and resolved here.
+
+  DatabaseSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Weld Review private subnets
+      SubnetIds: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+      Tags:
+        - { Key: Project, Value: weld-review }
+        - { Key: Stage, Value: !Ref StageName }
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBInstanceIdentifier: !Sub 'weld-review-${StageName}'
+      Engine: postgres
+      # Not only '17': the service then chose 17.9, whose time zone table predates the end of clock changes
+      # in British Columbia, and days on the overview were an hour off.
+      EngineVersion: '17.12'
+      DBInstanceClass: !Ref DbInstanceClass
+      StorageType: gp3
+      AllocatedStorage: '20'
+      StorageEncrypted: true
+      PubliclyAccessible: false
+      MultiAZ: false
+      DBName: weld
+      MasterUsername: weld_owner
+      MasterUserPassword: !Sub '{{resolve:secretsmanager:weld-review/${StageName}:SecretString:dbOwnerPassword}}'
+      DBSubnetGroupName: !Ref DatabaseSubnetGroup
+      VPCSecurityGroups: [!GetAtt DatabaseSecurityGroup.GroupId]
+      BackupRetentionPeriod: 1
+      DeleteAutomatedBackups: true
+      CopyTagsToSnapshot: true
+      DeletionProtection: false
+      AutoMinorVersionUpgrade: true
+      Tags:
+        - { Key: Project, Value: weld-review }
+        - { Key: Stage, Value: !Ref StageName }
+
+  # Functions.
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/weld-review-${StageName}-api'
+      RetentionInDays: 14
+      Tags:
+        - { Key: Project, Value: weld-review }
+        - { Key: Stage, Value: !Ref StageName }
+
+  OpsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/weld-review-${StageName}-ops'
+      RetentionInDays: 14
+      Tags:
+        - { Key: Project, Value: weld-review }
+        - { Key: Stage, Value: !Ref StageName }
+
+  # AWSLambdaVPCAccessExecutionRole grants the network interface permissions and log writing.
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole'
+      Tags:
+        - { Key: Project, Value: weld-review }
+        - { Key: Stage, Value: !Ref StageName }
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'weld-review-${StageName}-api'
+      CodeUri: .build/api/
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 1024
+      # The HTTP API gives up after 30 seconds.
+      Timeout: 29
+      LoggingConfig:
+        LogGroup: !Ref ApiLogGroup
+      VpcConfig:
+        SubnetIds: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+        SecurityGroupIds: [!GetAtt FunctionSecurityGroup.GroupId]
+      Environment:
+        Variables:
+          NODE_ENV: production
+          # RDS requires TLS; the CA bundle is packaged with the code by build.mjs.
+          NODE_EXTRA_CA_CERTS: /var/task/rds-ca.pem
+          APP_DATABASE_URL: !Sub 'postgres://weld_api:{{resolve:secretsmanager:weld-review/${StageName}:SecretString:dbAppPassword}}@${Database.Endpoint.Address}:${Database.Endpoint.Port}/weld?sslmode=verify-full'
+          INGEST_DATABASE_URL: !Sub 'postgres://weld_ingest_api:{{resolve:secretsmanager:weld-review/${StageName}:SecretString:dbIngestPassword}}@${Database.Endpoint.Address}:${Database.Endpoint.Port}/weld?sslmode=verify-full'
+          # Per pool and per function instance.
+          DB_POOL_MAX: '2'
+          # Two proxies to believe: CloudFront and API Gateway. With fewer, every visitor would share the
+          # rate limit of a CloudFront address.
+          TRUST_PROXY: '2'
+          ORIGIN_SECRET: !Sub '{{resolve:secretsmanager:weld-review/${StageName}:SecretString:originSecret}}'
+          JWT_ISSUER: !Sub 'weld-review-${StageName}'
+          JWT_AUDIENCE: weld-review-api
+          JWT_PRIVATE_JWK: !Sub '{{resolve:secretsmanager:weld-review/${StageName}:SecretString:jwtPrivateJwk}}'
+          TOKEN_TTL_MINUTES: '60'
+          DEMO_SIGN_IN: !Ref DemoSignIn
+          CORS_ORIGINS: !If
+            - HasDomain
+            - !Sub 'https://${Distribution.DomainName},https://${SiteDomain}'
+            - !Sub 'https://${Distribution.DomainName}'
+          MEDIA_BASE_URL: /media
+          LOG_LEVEL: info
+
+  OpsFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: [FunctionToDatabaseEgress, DatabaseFromFunctionIngress]
+    Properties:
+      FunctionName: !Sub 'weld-review-${StageName}-ops'
+      Description: Migrations, seed, status and the nightly demo reset.
+      CodeUri: .build/ops/
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 3008
+      Timeout: 900
+      LoggingConfig:
+        LogGroup: !Ref OpsLogGroup
+      VpcConfig:
+        SubnetIds: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+        SecurityGroupIds: [!GetAtt FunctionSecurityGroup.GroupId]
+      Environment:
+        Variables:
+          NODE_EXTRA_CA_CERTS: /var/task/rds-ca.pem
+          DATABASE_URL: !Sub 'postgres://weld_owner:{{resolve:secretsmanager:weld-review/${StageName}:SecretString:dbOwnerPassword}}@${Database.Endpoint.Address}:${Database.Endpoint.Port}/weld?sslmode=verify-full'
+          APP_DB_USER: weld_api
+          APP_DB_PASSWORD: !Sub '{{resolve:secretsmanager:weld-review/${StageName}:SecretString:dbAppPassword}}'
+          INGEST_DB_USER: weld_ingest_api
+          INGEST_DB_PASSWORD: !Sub '{{resolve:secretsmanager:weld-review/${StageName}:SecretString:dbIngestPassword}}'
+          # The demo reset refuses to delete anything unless this is "true".
+          DEMO_SIGN_IN: !Ref DemoSignIn
+
+  # HTTP API. Declared as plain resources on purpose: the function needs the distribution's domain for
+  # CORS and the distribution needs the API's id. With the integration separate from the API there is no
+  # cycle, which there would be with the events of AWS::Serverless::Function.
+
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub 'weld-review-${StageName}'
+      ProtocolType: HTTP
+      Tags:
+        Project: weld-review
+        Stage: !Ref StageName
+
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ApiFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  ApiRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: $default
+      Target: !Sub 'integrations/${ApiIntegration}'
+
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    DependsOn: ApiRoute
+    Properties:
+      ApiId: !Ref HttpApi
+      StageName: $default
+      AutoDeploy: true
+      # For all visitors together. The limiter inside the function counts per instance only.
+      # One run of the live test sends about 90 requests within two or three seconds.
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 100
+        ThrottlingBurstLimit: 200
+      Tags:
+        Project: weld-review
+        Stage: !Ref StageName
+
+  ApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*'
+
+  # The constant input has the shape of an HTTP API (payload 2.0) request for /healthz, so the adapter
+  # handles it like any other request and the database connection stays warm too.
+  KeepWarmRule:
+    Type: AWS::Events::Rule
+    Condition: KeepApiWarm
+    Properties:
+      ScheduleExpression: rate(5 minutes)
+      Targets:
+        - Id: api
+          Arn: !GetAtt ApiFunction.Arn
+          Input: !Sub >-
+            {"version":"2.0","rawPath":"/healthz","rawQueryString":"",
+            "headers":{"user-agent":"keep-warm",
+            "x-origin-secret":"{{resolve:secretsmanager:weld-review/${StageName}:SecretString:originSecret}}"},
+            "requestContext":{"http":{"method":"GET","path":"/healthz","sourceIp":"127.0.0.1"}},
+            "isBase64Encoded":false}
+
+  KeepWarmPermission:
+    Type: AWS::Lambda::Permission
+    Condition: KeepApiWarm
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt KeepWarmRule.Arn
+
+  # Every night the decisions and audit events of demo visitors are removed.
+  DemoResetRule:
+    Type: AWS::Events::Rule
+    Condition: IsDemo
+    Properties:
+      ScheduleExpression: cron(0 9 * * ? *)
+      Targets:
+        - Id: ops
+          Arn: !GetAtt OpsFunction.Arn
+          Input: '{"action":"reset-demo"}'
+
+  DemoResetPermission:
+    Type: AWS::Lambda::Permission
+    Condition: IsDemo
+    Properties:
+      FunctionName: !Ref OpsFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt DemoResetRule.Arn
+
+  # Web build and clip: a private bucket that only this distribution can read.
+
+  WebBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      Tags:
+        - { Key: Project, Value: weld-review }
+        - { Key: Stage, Value: !Ref StageName }
+
+  WebBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub '${WebBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+          - Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt WebBucket.Arn, !Sub '${WebBucket.Arn}/*']
+            Condition:
+              Bool: { aws:SecureTransport: 'false' }
+
+  # CloudFront. CloudFront functions and policies cannot be tagged.
+
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub 'weld-review-${StageName}-${AWS::Region}'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # Single-page fallback. Custom error responses would also rewrite the API's 404 responses.
+  SpaRewriteFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub 'weld-review-${StageName}-${AWS::Region}-spa'
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Serve index.html for paths without a file extension
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          var lastSegment = request.uri.split('/').pop();
+          if (lastSegment.indexOf('.') === -1) {
+            request.uri = '/index.html';
+          }
+          return request;
+        }
+
+  WebHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub 'weld-review-${StageName}-${AWS::Region}-web'
+        SecurityHeadersConfig:
+          StrictTransportSecurity:
+            { AccessControlMaxAgeSec: 31536000, IncludeSubdomains: true, Override: true }
+          ContentTypeOptions: { Override: true }
+          FrameOptions: { FrameOption: DENY, Override: true }
+          ReferrerPolicy: { ReferrerPolicy: strict-origin-when-cross-origin, Override: true }
+          ContentSecurityPolicy:
+            ContentSecurityPolicy: >-
+              default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
+              media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self';
+              form-action 'self'; frame-ancestors 'none'
+            Override: true
+
+  # No content security policy here: the API sets its own, and the documentation page needs another one.
+  ApiHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub 'weld-review-${StageName}-${AWS::Region}-api'
+        SecurityHeadersConfig:
+          StrictTransportSecurity:
+            { AccessControlMaxAgeSec: 31536000, IncludeSubdomains: true, Override: true }
+          ContentTypeOptions: { Override: true }
+          FrameOptions: { FrameOption: DENY, Override: false }
+          ReferrerPolicy: { ReferrerPolicy: no-referrer, Override: false }
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub 'weld-review ${StageName}'
+        HttpVersion: http2and3
+        Aliases: !If [HasDomain, [!Ref SiteDomain], !Ref AWS::NoValue]
+        ViewerCertificate: !If
+          - HasDomain
+          - AcmCertificateArn: !Ref CertificateArn
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - !Ref AWS::NoValue
+        IPV6Enabled: true
+        PriceClass: PriceClass_100
+        DefaultRootObject: index.html
+        Origins:
+          - Id: web
+            DomainName: !GetAtt WebBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            S3OriginConfig: { OriginAccessIdentity: '' }
+          - Id: api
+            DomainName: !Sub '${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+            OriginCustomHeaders:
+              - HeaderName: x-origin-secret
+                HeaderValue: !Sub '{{resolve:secretsmanager:weld-review/${StageName}:SecretString:originSecret}}'
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+        DefaultCacheBehavior:
+          TargetOriginId: web
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          ResponseHeadersPolicyId: !Ref WebHeadersPolicy
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt SpaRewriteFunction.FunctionMetadata.FunctionARN
+        # The API behaviours use Managed-CachingDisabled and Managed-AllViewerExceptHostHeader: API
+        # Gateway routes by Host, so the viewer's Host header must not reach it.
+        CacheBehaviors:
+          - PathPattern: /v1/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+            ResponseHeadersPolicyId: !Ref ApiHeadersPolicy
+          - PathPattern: /healthz
+            TargetOriginId: api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+            ResponseHeadersPolicyId: !Ref ApiHeadersPolicy
+          - PathPattern: /.well-known/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+            ResponseHeadersPolicyId: !Ref ApiHeadersPolicy
+          - PathPattern: /docs*
+            TargetOriginId: api
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+            ResponseHeadersPolicyId: !Ref ApiHeadersPolicy
+          # Cached for as long as the Cache-Control that deploy.sh sets on the objects.
+          - PathPattern: /media/*
+            TargetOriginId: web
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD]
+            Compress: false
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+            ResponseHeadersPolicyId: !Ref WebHeadersPolicy
+      Tags:
+        - { Key: Project, Value: weld-review }
+        - { Key: Stage, Value: !Ref StageName }
+
+Outputs:
+  SiteUrl:
+    Value: !If [HasDomain, !Sub 'https://${SiteDomain}', !Sub 'https://${Distribution.DomainName}']
+  # What the DNS record of an own domain points to.
+  DistributionDomain:
+    Value: !GetAtt Distribution.DomainName
+  ApiFunctionName:
+    Value: !Ref ApiFunction
+  OpsFunctionName:
+    Value: !Ref OpsFunction
+  WebBucketName:
+    Value: !Ref WebBucket
+  DistributionId:
+    Value: !Ref Distribution

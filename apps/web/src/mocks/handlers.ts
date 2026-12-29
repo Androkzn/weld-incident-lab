@@ -1,0 +1,451 @@
+/*
+ * The API as the spec describes it, over the synthetic dataset. Used by the tests (msw/node) and by
+ * `npm run dev:mock` (the browser worker).
+ */
+import {
+  CheckStatus,
+  CreateReview,
+  DemoDataset,
+  DemoSessionRequest,
+  EvidencePackage,
+  SignedEvidencePackage,
+  FilterOptions,
+  LiveCheckName,
+  Review,
+  Role,
+  ROUTES,
+  Session,
+  Signals,
+  SignalsQuery,
+  Summary,
+  SummaryQuery,
+  Totals,
+  User,
+  WeldListItem,
+  WeldListPage,
+  WeldListQuery,
+  type SignalSeries,
+} from '@weld/contracts'
+import { LiveCheckResponse } from '@weld/contracts/recovery'
+import { http, HttpResponse } from 'msw/http'
+import {
+  createDataset,
+  DEMO_OPTIONS,
+  LAST_INGESTED_AT,
+  USER_NAMES,
+  type MockDataset,
+  type MockTenant,
+  type MockWeld,
+} from './dataset.ts'
+
+const SESSION_MS = 60 * 60 * 1000
+
+const PACKAGE_STATEMENT =
+  'Synthetic data. Supporting process evidence for a weld ID, not a code-compliant weld record.'
+
+type Caller = { tenant: MockTenant; role: Role }
+
+let requestNo = 0
+
+function fail(status: number, code: string, message: string) {
+  requestNo += 1
+  return HttpResponse.json({ error: { code, message, requestId: `mock-req-${requestNo}` } }, { status })
+}
+
+const invalid = () => fail(400, 'invalid_request', 'The request does not match the contract.')
+const notFound = () => fail(404, 'not_found', 'No such weld.')
+const forbidden = () => fail(403, 'forbidden', 'Your role does not allow this.')
+
+/** Sessions issued in the same millisecond still need distinct tokens in the parallel demo. */
+export const mockToken = (tenant: string, role: Role, expiresMs: number): string =>
+  `mock.${tenant}.${role}.${crypto.randomUUID()}.${expiresMs}`
+
+function authenticate(dataset: MockDataset, request: Request): Caller | null {
+  const [prefix, slug, roleName, , expires] = (request.headers.get('authorization') ?? '')
+    .replace('Bearer ', '')
+    .split('.')
+  const tenant = dataset.get(slug ?? '')
+  const role = Role.safeParse(roleName)
+  if (prefix !== 'mock' || !tenant || !role.success || !(Number(expires) > Date.now())) return null
+  return { tenant, role: role.data }
+}
+
+const userOf = ({ tenant, role }: Caller) =>
+  User.parse({
+    name: USER_NAMES[role],
+    role,
+    tenant: { slug: tenant.slug, name: tenant.name, timeZone: tenant.timeZone },
+  })
+
+type SortKey = [rank: number, longest: number, startedMs: number, uid: string]
+
+// AC1.1: status, then longest excursion, then newest.
+const sortKey = (item: WeldListItem): SortKey => [
+  CheckStatus.options.indexOf(item.status),
+  -item.longestExcursionMs,
+  -Date.parse(item.startedAt),
+  item.uid,
+]
+
+function compareKeys(a: SortKey, b: SortKey): number {
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3].localeCompare(b[3])
+}
+
+// Keyset, not offset: a decision recorded between two pages must not shift rows.
+const encodeCursor = (item: WeldListItem): string => btoa(JSON.stringify(sortKey(item)))
+
+function decodeCursor(cursor: string): SortKey | null {
+  try {
+    const [rank, longest, started, uid] = JSON.parse(atob(cursor)) as unknown[]
+    if (typeof rank !== 'number' || typeof longest !== 'number' || typeof started !== 'number') return null
+    return typeof uid === 'string' ? [rank, longest, started, uid] : null
+  } catch {
+    return null
+  }
+}
+
+const inRange = (startedAt: string, from?: string, to?: string): boolean =>
+  (!from || Date.parse(startedAt) >= Date.parse(from)) && (!to || Date.parse(startedAt) <= Date.parse(to))
+
+const rows = (tenant: MockTenant): WeldListItem[] =>
+  // Parsing with the list schema drops the detail-only fields.
+  [...tenant.welds.values()].map((weld) => WeldListItem.parse(weld.detail))
+
+function describeDataset(dataset: MockDataset): DemoDataset {
+  const tenants = [...dataset.values()].map((tenant) => ({
+    slug: tenant.slug,
+    cells: tenant.cells.length,
+    welds: tenant.welds.size,
+    flagged: rows(tenant).filter((item) => item.status !== 'in_window').length,
+  }))
+  const welds = [...dataset.values()].flatMap((tenant) => [...tenant.welds.values()])
+  const samples = welds.reduce((sum, { signals }) => sum + (signals.series[0]?.t.length ?? 0), 0)
+  return { tenants, samples }
+}
+
+/** An outdated decision leaves the weld awaiting a new one (AC4.5). */
+const isReviewed = (item: WeldListItem): boolean => item.review !== null && !item.review.outdated
+
+/** The calendar day of an instant in the shop's zone. */
+const dayIn = (timeZone: string, iso: string): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    new Date(iso),
+  )
+
+function listWelds(tenant: MockTenant, params: URLSearchParams) {
+  const raw: Record<string, string> = Object.fromEntries(params)
+  if (params.has('status')) raw.status = params.getAll('status').join(',')
+  const query = WeldListQuery.safeParse(raw)
+  if (!query.success) return invalid()
+  const { status, cellId, wpsId, from, to, review, hasVideo, scope, procedureLinked, find, cursor, limit } =
+    query.data
+  const after = cursor === undefined ? null : decodeCursor(cursor)
+  if (cursor !== undefined && !after) return invalid()
+
+  const matching = rows(tenant)
+    .filter((item) => !status || status.includes(item.status))
+    .filter((item) => cellId === undefined || item.cell.id === cellId)
+    .filter((item) => wpsId === undefined || item.procedure?.id === wpsId)
+    .filter((item) => inRange(item.startedAt, from, to))
+    .filter((item) => !review || (review === 'reviewed') === isReviewed(item))
+    .filter((item) => hasVideo === undefined || item.hasVideo === hasVideo)
+    .filter((item) => !scope || item.scope === scope)
+    .filter((item) => procedureLinked === undefined || (item.procedure !== null) === procedureLinked)
+    .filter((item) => find === undefined || item.weldNo === find || item.job === find)
+    .sort((a, b) => compareKeys(sortKey(a), sortKey(b)))
+    .filter((item) => !after || compareKeys(sortKey(item), after) > 0)
+
+  const items = matching.slice(0, limit)
+  const last = items.at(-1)
+  const nextCursor = matching.length > limit && last ? encodeCursor(last) : null
+  return HttpResponse.json(WeldListPage.parse({ items, nextCursor }), {
+    headers: { 'server-timing': 'app;dur=4.2' },
+  })
+}
+
+function summarise(tenant: MockTenant, params: URLSearchParams) {
+  const query = SummaryQuery.safeParse(Object.fromEntries(params))
+  if (!query.success) return invalid()
+  const { from, to } = query.data
+  const items = rows(tenant).filter((item) => inRange(item.startedAt, from, to))
+  const count = (subset: WeldListItem[]) => ({
+    out_of_window: subset.filter((item) => item.status === 'out_of_window').length,
+    not_verifiable: subset.filter((item) => item.status === 'not_verifiable').length,
+    in_window: subset.filter((item) => item.status === 'in_window').length,
+  })
+  const day = (item: WeldListItem) => dayIn(tenant.timeZone, item.startedAt)
+  const days = [...new Set(items.map(day))].sort()
+  const procedures = [...tenant.procedures, null]
+  return HttpResponse.json(
+    Summary.parse({
+      from: from ?? null,
+      to: to ?? null,
+      totals: count(items),
+      awaitingReview: items.filter((item) => item.status !== 'in_window' && !isReviewed(item)).length,
+      partialScope: items.filter((item) => item.scope === 'partial').length,
+      byCell: tenant.cells.map((cell) => ({
+        cell,
+        counts: count(items.filter((item) => item.cell.id === cell.id)),
+      })),
+      byProcedure: procedures
+        .map((procedure) => ({
+          procedure,
+          subset: items.filter((item) => (item.procedure?.id ?? null) === (procedure?.id ?? null)),
+        }))
+        .filter(({ subset }) => subset.length > 0)
+        .map(({ procedure, subset }) => ({ procedure, counts: count(subset) })),
+      byDay: days.map((date) => ({ date, counts: count(items.filter((item) => day(item) === date)) })),
+    }),
+  )
+}
+
+/** Min and max per bucket, so a one-sample spike survives (AC3.2). */
+function downsample(series: SignalSeries, size: number): SignalSeries {
+  const buckets = Array.from({ length: Math.ceil(series.t.length / size) }, (_, index) => index * size)
+  const pick = (values: (number | null)[], start: number, reduce: (...numbers: number[]) => number) => {
+    const present = values.slice(start, start + size).filter((value) => value !== null)
+    return present.length ? reduce(...present) : null
+  }
+  return {
+    ...series,
+    t: buckets.map((start) => series.t[start] ?? 0),
+    min: buckets.map((start) => pick(series.min, start, Math.min)),
+    max: buckets.map((start) => pick(series.max, start, Math.max)),
+  }
+}
+
+/** The part of a series between two instants, both included (AC3.7). */
+function between(series: SignalSeries, fromMs: number, toMs: number): SignalSeries {
+  const kept = series.t.flatMap((t, index) => (t >= fromMs && t <= toMs ? [index] : []))
+  return {
+    ...series,
+    t: kept.map((index) => series.t[index] ?? 0),
+    min: kept.map((index) => series.min[index] ?? null),
+    max: kept.map((index) => series.max[index] ?? null),
+  }
+}
+
+function signalsFor(weld: MockWeld, params: URLSearchParams) {
+  const query = SignalsQuery.safeParse(Object.fromEntries(params))
+  if (!query.success) return invalid()
+  const { points, fromMs = 0, toMs = Number.POSITIVE_INFINITY } = query.data
+  if (toMs <= fromMs) return invalid()
+  const signals = {
+    ...weld.signals,
+    evaluationNo: weld.detail.evaluation.evaluationNo,
+    series: weld.signals.series.map((series) => between(series, fromMs, toMs)),
+  }
+  const size = Math.ceil((signals.series[0]?.t.length ?? 0) / points)
+  if (size <= 1) return HttpResponse.json(Signals.parse(signals))
+  return HttpResponse.json(
+    Signals.parse({
+      ...signals,
+      bucketMs: size * signals.sampleIntervalMs,
+      series: signals.series.map((series) => downsample(series, size)),
+    }),
+  )
+}
+
+const base64Url = (bytes: Uint8Array): string =>
+  btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '')
+
+const KEY_ID = 'mock-key'
+
+/** Compact ES256 JWS with a key made for this run, and the public half of that key (AC5.3). */
+async function createSigner() {
+  const usages: KeyUsage[] = ['sign', 'verify']
+  const keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, usages)
+  const publicKey = { ...(await crypto.subtle.exportKey('jwk', keys.publicKey)), kid: KEY_ID }
+  const sign = async (document_: unknown): Promise<string> => {
+    const encode = (value: unknown) => base64Url(new TextEncoder().encode(JSON.stringify(value)))
+    const content = `${encode({ alg: 'ES256', kid: KEY_ID })}.${encode(document_)}`
+    const signature = await crypto.subtle.sign(
+      { name: 'ECDSA', hash: 'SHA-256' },
+      keys.privateKey,
+      new TextEncoder().encode(content),
+    )
+    return `${content}.${base64Url(new Uint8Array(signature))}`
+  }
+  return { publicKey, sign }
+}
+
+export function createHandlers(dataset: MockDataset = createDataset()) {
+  let signer: ReturnType<typeof createSigner> | undefined
+  const theSigner = () => (signer ??= createSigner())
+  /** Idempotency keys are unique per tenant (AC4.3). */
+  const decisions = new Map<string, { fingerprint: string; review: Review }>()
+
+  /** Wraps a handler in the token check every protected route shares (AC6.1). */
+  const secured =
+    (handle: (caller: Caller, request: Request, uid: string) => Response | Promise<Response>) =>
+    ({ request, params }: { request: Request; params: { uid?: string | readonly string[] } }) => {
+      const caller = authenticate(dataset, request)
+      if (!caller) return fail(401, 'unauthorized', 'Sign in again.')
+      return handle(caller, request, typeof params.uid === 'string' ? params.uid : '')
+    }
+
+  /** Another tenant's weld does not exist for this one (AC6.2). */
+  const withWeld = (
+    handle: (weld: MockWeld, caller: Caller, request: Request) => Response | Promise<Response>,
+  ) =>
+    secured((caller, request, uid) => {
+      const weld = caller.tenant.welds.get(uid)
+      return weld ? handle(weld, caller, request) : notFound()
+    })
+
+  const params = (request: Request) => new URL(request.url).searchParams
+  const path = (route: string) => `*${route}`
+
+  return [
+    http.get(path(ROUTES.health), () => HttpResponse.json({ status: 'ok' })),
+    http.get(path(ROUTES.demoOptions), () => HttpResponse.json(DEMO_OPTIONS)),
+    http.get(path(ROUTES.demoDataset), () => HttpResponse.json(DemoDataset.parse(describeDataset(dataset)))),
+    http.post(path(ROUTES.demoSession), async ({ request }) => {
+      const body = DemoSessionRequest.safeParse(await request.json().catch(() => undefined))
+      if (!body.success) return invalid()
+      const tenant = dataset.get(body.data.tenant)
+      if (!tenant) return fail(404, 'not_found', 'No such tenant.')
+      const expiresMs = Date.now() + SESSION_MS
+      return HttpResponse.json(
+        Session.parse({
+          accessToken: mockToken(tenant.slug, body.data.role, expiresMs),
+          expiresAt: new Date(expiresMs).toISOString(),
+          user: userOf({ tenant, role: body.data.role }),
+        }),
+      )
+    }),
+    http.get(
+      path(ROUTES.me),
+      secured((caller) => HttpResponse.json(userOf(caller))),
+    ),
+    http.get(
+      path(ROUTES.filters),
+      secured(({ tenant }) => {
+        const times = rows(tenant)
+          .map((item) => item.startedAt)
+          .sort()
+        return HttpResponse.json(
+          FilterOptions.parse({
+            cells: tenant.cells,
+            procedures: tenant.procedures,
+            range: { from: times[0] ?? null, to: times.at(-1) ?? null },
+            lastIngestedAt: LAST_INGESTED_AT,
+          }),
+        )
+      }),
+    ),
+    http.get(
+      path(ROUTES.summary),
+      secured(({ tenant }, request) => summarise(tenant, params(request))),
+    ),
+    http.get(
+      path(ROUTES.totals),
+      secured(async ({ tenant }, request) => {
+        const summary = summarise(tenant, params(request))
+        return summary.ok ? HttpResponse.json(Totals.parse(await summary.json())) : summary
+      }),
+    ),
+    http.get(
+      path(ROUTES.welds),
+      secured(({ tenant }, request) => listWelds(tenant, params(request))),
+    ),
+    http.get(
+      path(ROUTES.weld),
+      withWeld((weld) => HttpResponse.json(weld.detail)),
+    ),
+    http.get(
+      path(ROUTES.signals),
+      withWeld((weld, _caller, request) => signalsFor(weld, params(request))),
+    ),
+    http.post(
+      path(ROUTES.reviews),
+      secured(async (caller, request, uid) => {
+        if (caller.role !== 'qa') return forbidden()
+        const body = CreateReview.safeParse(await request.json().catch(() => undefined))
+        if (!body.success) return invalid()
+        const weld = caller.tenant.welds.get(uid)
+        if (!weld) return notFound()
+
+        const { decision, note, evaluationNo, idempotencyKey } = body.data
+        const key = `${caller.tenant.slug}:${idempotencyKey}`
+        const fingerprint = JSON.stringify([uid, decision, note, evaluationNo])
+        const earlier = decisions.get(key)
+        if (earlier) {
+          return earlier.fingerprint === fingerprint
+            ? HttpResponse.json(earlier.review, { status: 201 })
+            : fail(409, 'idempotency_conflict', 'This key was already used for a different decision.')
+        }
+
+        // AC4.5: a decision on an evaluation that has been replaced is refused.
+        if (evaluationNo !== weld.detail.evaluation.evaluationNo) {
+          return fail(409, 'stale_evaluation', 'The record was evaluated again.')
+        }
+
+        const review = Review.parse({
+          revision: weld.detail.reviews.length + 1,
+          evaluationNo,
+          decision,
+          note,
+          reviewer: USER_NAMES[caller.role],
+          createdAt: new Date().toISOString(),
+        })
+        decisions.set(key, { fingerprint, review })
+        // AC4.2: a new revision is added; earlier ones stay.
+        weld.detail = {
+          ...weld.detail,
+          reviews: [...weld.detail.reviews, review],
+          review: { decision, reviewer: review.reviewer, createdAt: review.createdAt, outdated: false },
+        }
+        weld.audit.push({
+          actor: review.reviewer,
+          role: 'qa',
+          action: 'review.created',
+          at: review.createdAt,
+        })
+        return HttpResponse.json(review, { status: 201 })
+      }),
+    ),
+    http.post(
+      path(ROUTES.liveCheck),
+      secured((_caller, request) => {
+        const name = LiveCheckName.safeParse(new URL(request.url).pathname.split('/').at(-1))
+        if (!name.success) return invalid()
+        const observed = `Mock result for ${name.data}. No database was used.`
+        const recovery =
+          name.data === 'late_data'
+            ? { expected: 41, recovered: 41, duplicates: 0, durationMs: 5.6 }
+            : undefined
+        return HttpResponse.json(
+          LiveCheckResponse.parse({ name: name.data, passed: true, observed, durationMs: 12.3, recovery }),
+        )
+      }),
+    ),
+    http.get('*/.well-known/jwks.json', async () =>
+      HttpResponse.json({ keys: [(await theSigner()).publicKey] }),
+    ),
+    http.get(
+      path(ROUTES.evidencePackage),
+      withWeld(async (weld, caller) => {
+        if (caller.role === 'manager') return forbidden()
+        const generatedAt = new Date().toISOString()
+        const actor = USER_NAMES[caller.role]
+        weld.audit.push({ actor, role: caller.role, action: 'evidence.exported', at: generatedAt })
+        const document_ = EvidencePackage.parse({
+          schemaVersion: '1',
+          statement: PACKAGE_STATEMENT,
+          generatedAt,
+          generatedBy: actor,
+          weld: weld.detail,
+          rawSamplesMatchDigest: weld.detail.rawAvailable ? true : null,
+          auditTrail: weld.audit,
+        })
+        const { sign } = await theSigner()
+        const jws = await sign(document_)
+        return HttpResponse.json(SignedEvidencePackage.parse({ document: document_, jws }))
+      }),
+    ),
+  ]
+}

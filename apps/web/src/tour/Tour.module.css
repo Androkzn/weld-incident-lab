@@ -1,0 +1,226 @@
+/*
+ * Drawn over the page, but never in its way: presses go through to what is below. The stage writes the
+ * positions (stage.ts); here is how things look and how they come and go.
+ */
+.light,
+.person,
+.bubble {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+/* The shadow around the area covers the rest of the window. */
+.light {
+  z-index: 20;
+  border-radius: calc(var(--radius-md) + 4px);
+  box-shadow:
+    0 0 0 2px var(--tour-edge),
+    0 0 0 200vmax var(--tour-dim);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.light[data-shown='true'] {
+  opacity: 1;
+}
+
+/* A point: the tip of the arrow. */
+.person {
+  z-index: 21;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.person[data-role='qa'] {
+  --tour-colour: var(--tour-qa);
+}
+
+.person[data-role='manager'] {
+  --tour-colour: var(--tour-manager);
+}
+
+.person[data-role='auditor'] {
+  --tour-colour: var(--tour-auditor);
+}
+
+.person[data-shown='true'] {
+  opacity: 1;
+}
+
+.arrow {
+  position: absolute;
+  /* The tip is at 3,3 in the drawing. */
+  top: -3px;
+  left: -3px;
+  z-index: 1;
+  overflow: visible;
+  fill: var(--tour-colour);
+  stroke: #ffffff;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  filter: drop-shadow(0 1px 2px rgb(7 30 55 / 45%));
+  transform-origin: 3px 3px;
+}
+
+.tag {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-4);
+  border-radius: 999px;
+  background: var(--tour-colour);
+  box-shadow: 0 4px 14px rgb(7 30 55 / 35%);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* A light ring, so that the person stands out on any ground. */
+.tag img {
+  border: 3px solid #ffffff;
+  background: #ffffff;
+}
+
+.ring {
+  position: absolute;
+  top: -24px;
+  left: -24px;
+  width: 48px;
+  height: 48px;
+  border: 3px solid var(--tour-colour);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+/* The person presses. Their picture stays calm. */
+.person[data-pressing='true'] .arrow {
+  animation: dip 0.36s ease-in-out;
+}
+
+.person[data-pressing='true'] .ring {
+  animation: spread 0.6s 0.12s ease-out;
+}
+
+.bubble {
+  width: max-content;
+  max-width: min(19rem, 100vw - 24px);
+}
+
+.bubble p {
+  position: relative;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: var(--tour-shadow);
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: 550;
+  line-height: 1.35;
+  text-wrap: pretty;
+  opacity: 0;
+  transform: scale(0.94);
+}
+
+/* The tail: a corner of a square that looks out towards the picture. */
+.bubble p::before {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px 0 0;
+  background: inherit;
+  content: '';
+}
+
+.bubble[data-side='below'] p {
+  transform-origin: var(--tail) top;
+}
+
+.bubble[data-side='below'] p::before {
+  top: -6px;
+  left: calc(var(--tail) - 7px);
+  transform: rotate(45deg);
+}
+
+.bubble[data-side='above'] p {
+  transform-origin: var(--tail) bottom;
+}
+
+.bubble[data-side='above'] p::before {
+  bottom: -6px;
+  left: calc(var(--tail) - 7px);
+  transform: rotate(225deg);
+}
+
+.bubble[data-side='right'] p {
+  transform-origin: left var(--tail);
+}
+
+.bubble[data-side='right'] p::before {
+  top: calc(var(--tail) - 7px);
+  left: -6px;
+  transform: rotate(-45deg);
+}
+
+.bubble[data-side='left'] p {
+  transform-origin: right var(--tail);
+}
+
+.bubble[data-side='left'] p::before {
+  top: calc(var(--tail) - 7px);
+  right: -6px;
+  transform: rotate(135deg);
+}
+
+.bubble[data-shown='true'] p {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.18s ease-out,
+    transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+/* Out of sight at once when the next words are in it already, but softly while the old ones still are. */
+.bubble[data-shown='fading'] p {
+  transition: opacity 0.16s;
+}
+
+@keyframes dip {
+  40% {
+    transform: scale(0.78);
+  }
+}
+
+@keyframes spread {
+  from {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@media (max-width: 720px) {
+  /* The picture is enough here. The control bar says the name. */
+  .tag {
+    padding-right: 0;
+  }
+
+  .name {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .light,
+  .person,
+  .bubble[data-shown] p {
+    transition: none;
+  }
+}

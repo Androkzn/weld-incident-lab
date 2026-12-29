@@ -1,0 +1,3 @@
+# Build output and the downloaded database CA bundle: both are recreated by the scripts.
+.build/
+.cache/

@@ -1,0 +1,32 @@
+{
+  "name": "@weld/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./migrate": "./migrate.ts",
+    "./seed": "./seed.ts",
+    "./demo-reset": "./demo-reset.ts"
+  },
+  "scripts": {
+    "migrate": "tsx --env-file-if-exists=../.env migrate.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "seed": "tsx --env-file-if-exists=../.env seed-cli.ts",
+    "retention": "tsx --env-file-if-exists=../.env retention.ts",
+    "demo-reset": "tsx --env-file-if-exists=../.env demo-reset.ts",
+    "measure": "tsx --env-file-if-exists=../.env measure.ts",
+    "measure:load": "tsx --env-file-if-exists=../.env measure-load.ts"
+  },
+  "dependencies": {
+    "@weld/contracts": "*",
+    "@weld/core": "*",
+    "@weld/synth": "*",
+    "pg": "^8.23.1",
+    "pg-copy-streams": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "@types/pg-copy-streams": "^1.2.5"
+  }
+}

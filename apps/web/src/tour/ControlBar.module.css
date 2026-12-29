@@ -1,0 +1,134 @@
+/* Dark like the header: the tour is part of the frame, not of the page it speaks about. */
+.bar {
+  position: fixed;
+  right: 0;
+  bottom: var(--space-4);
+  left: 0;
+  z-index: 22;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(29rem, 100% - 2 * var(--space-3));
+  margin: 0 auto;
+  padding: var(--space-3);
+  border-radius: 18px;
+  background: var(--color-header);
+  box-shadow: var(--tour-shadow);
+  color: var(--color-header-text);
+  /* Not with a transform: the bubble is placed in the window, and a transform here would move it along. */
+  animation: rise 0.3s ease-out;
+}
+
+.bar :focus-visible {
+  outline-color: var(--color-header-accent);
+}
+
+.progress {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--space-1);
+}
+
+.step {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-header-line);
+  overflow: hidden;
+}
+
+.step[data-state='done'],
+.step span {
+  background: var(--color-header-accent);
+}
+
+.step span {
+  display: block;
+  height: 100%;
+  animation: fill linear both;
+  transform-origin: left;
+}
+
+.words {
+  display: grid;
+  line-height: 1.3;
+}
+
+.words strong {
+  font-weight: 650;
+}
+
+.words span {
+  color: var(--color-header-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.next,
+.skip {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-header-line);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.next {
+  border-color: transparent;
+  background: var(--color-accent);
+}
+
+.next:hover {
+  background: var(--color-accent-strong);
+}
+
+.skip:hover {
+  border-color: var(--color-header-accent);
+  background: var(--color-header-raised);
+}
+
+@keyframes rise {
+  from {
+    bottom: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .bar {
+    gap: var(--space-2);
+    bottom: var(--space-3);
+  }
+
+  .words {
+    font-size: var(--text-sm);
+  }
+
+  .words span {
+    font-size: var(--text-xs);
+  }
+
+  .next,
+  .skip {
+    padding: 0 var(--space-3);
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+  }
+}

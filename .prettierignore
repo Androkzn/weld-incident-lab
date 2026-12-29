@@ -1,0 +1,22 @@
+# Prettier also skips everything listed in .gitignore.
+
+
+# Build and test output
+dist/
+coverage/
+playwright-report/
+test-results/
+.vite/
+.aws-sam/
+cdk.out/
+
+# Generated or binary
+package-lock.json
+mockServiceWorker.js
+tools/synth/fixtures/
+*.mp4
+
+# Prose is wrapped and tabulated by hand, and docs/spec.md is frozen.
+*.md
+infra/.build/
+infra/.cache/

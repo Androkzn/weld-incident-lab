@@ -1,0 +1,21 @@
+.heading {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.heading h2 {
+  font-size: clamp(1.625rem, 2.6vw, 2.125rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  scroll-margin-top: var(--space-6);
+  text-wrap: balance;
+}
+
+/* A section on a dark ground brings its own quiet colour. */
+.heading p {
+  max-width: 44em;
+  color: var(--heading-muted, var(--color-muted));
+  font-size: 1.0625rem;
+  text-wrap: pretty;
+}

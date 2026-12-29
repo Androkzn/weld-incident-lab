@@ -1,0 +1,60 @@
+.player {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.frame {
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-clip);
+}
+
+.video {
+  display: block;
+  width: 100%;
+  /* Capped so the controls and the first signal stay on screen where the clip is stacked above them. */
+  height: clamp(160px, 32vh, 300px);
+}
+
+/* Beside the signals the clip is as wide as its column, so its own square fits without empty bands. */
+@media (min-width: 1200px) {
+  .video {
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Beside the signals the clip is narrow: both buttons still have to fit one line. */
+.buttons button {
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.play {
+  min-width: 5rem;
+}
+
+/* The label changes with the view, the width does not. */
+.view {
+  min-width: 7.75rem;
+}
+
+.seek {
+  flex: 1;
+  min-width: min(12rem, 100%);
+  accent-color: var(--color-accent);
+}

@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+*.sqlite*
+.openai/
+
+dist/
+
+# Weld Review workspace
+.env
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.vite/

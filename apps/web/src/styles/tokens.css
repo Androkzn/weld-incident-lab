@@ -1,0 +1,123 @@
+/*
+ * Design tokens for Weld Review. Every screen and component uses these and nothing else for
+ * colour, type and spacing. The interface is deliberately neutral: colour is reserved for the
+ * three weld statuses and for the current selection, so that attention goes to exceptions. The
+ * header and the first page are the exception: they introduce the product instead of showing data.
+ */
+:root {
+  /* Surfaces and text */
+  --color-bg: #f2f5f9;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f7f9fc;
+  --color-header: #071e37;
+  --color-header-text: #ffffff;
+  --color-header-muted: #bfd1e3;
+  --color-header-raised: rgb(255 255 255 / 9%);
+  --color-header-line: rgb(255 255 255 / 20%);
+  --color-header-accent: #7cc0ff;
+  --color-ink: #112b44;
+  --color-muted: #597086;
+  --color-line: #d9e2ec;
+  --color-line-strong: #b8c7d6;
+  /* Beside a clip that does not fill its frame: as dark as the clip itself. */
+  --color-clip: #050505;
+
+  /* First page. Dark, so that the arc is the brightest thing on it. */
+  --hero-from: #071e37;
+  --hero-to: #0c3a6b;
+  --hero-panel: #04121f;
+  --hero-muted: #bcd0e4;
+  --hero-calm: #7cc0ff;
+  --hero-alert: #ff8b78;
+  /* A requirement that holds in the live test. Never the status of a weld. */
+  --hero-passed: #5fe0a6;
+
+  /* The panel with the ways in. Light, but tinted: the cards below it are white. */
+  --entry-ground: linear-gradient(120deg, #f4f9ff, #d5e8ff);
+  --entry-line: #b5cfec;
+  --entry-live: #0b7a4b;
+
+  /* The button for false colours. Dark enough for white text at every point; the ends match, so it can move. */
+  --infrared: linear-gradient(90deg, #5b21b6, #a21caf, #c2410c, #a21caf, #5b21b6);
+  --infrared-glow: rgb(232 87 42 / 75%);
+
+  /* The guided tour. Each person has the colour of their picture; white text reads on all three. */
+  --tour-qa: #0a62c2;
+  --tour-manager: #6941c6;
+  --tour-auditor: #0b7a5f;
+  /* The page around the area in the light. It stays readable. */
+  --tour-dim: rgb(7 30 55 / 46%);
+  --tour-edge: rgb(255 255 255 / 75%);
+  --tour-shadow: 0 10px 34px rgb(7 30 55 / 34%);
+
+  /* Interaction */
+  --color-accent: #086ed0;
+  --color-accent-strong: #045fae;
+  --color-accent-soft: #eef6ff;
+  --color-focus: #086ed0;
+
+  /* Status. Always paired with an icon and a label, never colour alone. */
+  --status-out: #b42318;
+  --status-out-bg: #fef3f2;
+  --status-out-line: #fda29b;
+  --status-unverified: #93370d;
+  --status-unverified-bg: #fffaeb;
+  --status-unverified-line: #fec84b;
+  /* In window is calm on purpose: it is the absence of a finding, not a pass mark. */
+  --status-in: #344054;
+  --status-in-bg: #f2f4f7;
+  --status-in-line: #d0d5dd;
+
+  /* Chart */
+  --chart-line: #0b4f8a;
+  --chart-envelope: rgb(11 79 138 / 22%);
+  --chart-window: rgb(52 64 84 / 9%);
+  --chart-window-edge: #98a2b3;
+  --chart-cursor: #112b44;
+  --chart-state-tack: #7a5af8;
+  --chart-state-gap: #0e9384;
+
+  /* Type */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --leading: 1.45;
+
+  /* Space and shape */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 6%);
+  --page-max: 1370px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font: var(--text-md) / var(--leading) var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Numbers that are compared down a column. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
