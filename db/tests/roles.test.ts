@@ -133,7 +133,7 @@ describe('ingestion service', () => {
       await client.query(INSERT_AUDIT, [tenant, id])
       const closed = await client.query(
         `UPDATE weld SET duration_ms = 1000, closed_at = now(), last_ingested_at = now(), evaluation_no = 1,
-           check_status = 'in_window', check_scope = 'full', longest_excursion_ms = 0,
+           check_status = 'in_window', check_scope = 'full', longest_excursion_ms = 0, severity = 0,
            revised_after_late_data = false
          WHERE id = $1`,
         [id],

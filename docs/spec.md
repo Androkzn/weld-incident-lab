@@ -31,6 +31,7 @@ These are assumptions written down so that a welding engineer can correct them. 
 - **D7 Tick.** Samples are assigned to the nearest multiple of the sample interval. Readings are compared per parameter. The same reading repeated counts once. Two different readings of one parameter with the same timestamp are a conflict, and the tick is discarded for that parameter. Two different states with the same timestamp discard it for every parameter. So does a state timeline that names other states than the samples for `minExcursionMs` or longer, because nothing says which of the two is right. Two timestamps can fall into one tick when the sample clock runs slightly fast; that is not a conflict, and the tick is judged by the worse reading. A tick is **valid** for a parameter when it holds a reading and no conflict; a tick with no reading or a discarded one is **unknown**.
 - **D8 Excursion.** A run of consecutive valid ticks whose readings are outside the window of their state. An unknown tick or a reading inside the window ends the run. Its duration is `(ticks - 1) x interval`: the time actually observed outside. It counts when the duration is at least `minExcursionMs`. Shorter runs are ignored. A run may cross a state change or go from above to below; it is reported with the state, limit and direction of its worst reading.
 - **D8a Share outside.** Valid ticks outside the window as a percentage of valid ticks. Above `maxOutsidePct` the parameter is out of window even without one long excursion, provided the outside ticks together would make one. Otherwise a signal that keeps crossing the limit and coming back would read as in window.
+- **D8b Severity.** For a parameter that is out of window: the time of its valid ticks outside (`ticks x interval`), multiplied by the distance of its furthest reading outside in window widths. A reading outside a window without width counts as one width. The severity of a weld is the highest of its parameters, and zero when none is out of window. It orders the queue and nothing else: it says how far the record left its limits, not how bad the weld is. All parameters weigh the same.
 - **D9 Parameter status.**
   - `not_in_scope`: the source class does not measure this parameter. This is a property of the equipment, not a finding about the weld.
   - `out_of_window`: at least one excursion (D8), or too large a share outside (D8a).
@@ -60,12 +61,13 @@ Every criterion has at least one automated test whose name starts with its ID. T
 - **AC0.3** Every figure links to the queue filtered to exactly the welds it counts.
 
 ### R1 Review queue
-- **AC1.1** Default order: `out_of_window`, then `not_verifiable`, then `in_window`; inside a status by longest excursion (longest first), then start time (newest first).
+- **AC1.1** Default order: `out_of_window`, then `not_verifiable`, then `in_window`; inside a status by severity (D8b, highest first), then start time (newest first).
 - **AC1.2** Filters: status, cell, WPS or no linked WPS, check scope, time range, review state, has video, exact weld or job number. Filters are kept in the URL.
 - **AC1.3** Keyset pagination. A page of 50 from the full seed returns in under 150 ms at p95 on the reference machine; the same holds for the default view and for each single filter. Measurements are recorded in `docs/performance.md`.
 - **AC1.5** The queue opens on what needs work: flagged welds without a decision on their current evaluation. Records still being received are not listed.
 - **AC1.4** Each row states why it is listed: the flagged parameters or the not-verifiable reason. Status is never shown by colour alone.
 - **AC1.6** Above the list stand the number of welds in each status and the number awaiting review, for the chosen period and equal to those of the overview. They come from a request of their own: the list does not wait for them, and stays when they cannot be loaded.
+- **AC1.7** A short deep excursion stands above a long slight one of lower severity, and a weld flagged only by its share outside (D8a) has its place by severity too. The row says how long the longest excursion was and how far the furthest reading was past its limit.
 
 ### R2 Process-window check
 - **AC2.1** A run outside the window lasting `minExcursionMs` or more gives `out_of_window`; a shorter run does not.
@@ -186,6 +188,7 @@ Every criterion has at least one automated test whose name starts with its ID. T
 6. The controller reaches its new parameters faster than `minExcursionMs` after a state change. A slower ramp would be flagged and needs a settling exclusion.
 7. Root, fill and cap passes normally have different windows. Here a window belongs to a WPS revision and state only.
 8. 5 % is a sensible limit for the share outside (D8a).
+9. Time outside times distance outside is a useful order for the queue (D8b), and a window width of current matters as much as one of voltage or speed.
 
 ## 7. Known limits
 

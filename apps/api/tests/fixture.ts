@@ -33,6 +33,7 @@ export type FixtureWeld = {
   startedAt: string
   status: CheckStatus
   longestExcursionMs: number
+  severity: number
   hasVideo: boolean
   review: ReviewDecision | null
   scope: 'full' | 'partial'
@@ -67,6 +68,7 @@ type WeldOptions = {
   startedAt: string
   status: CheckStatus
   longestExcursionMs?: number
+  severity?: number
   durationMs?: number
   videoOffsetMs?: number | null
   hasVideo?: boolean
@@ -167,6 +169,7 @@ export async function buildFixture(): Promise<Fixture> {
     const wpsId = options.wpsId === undefined ? (tenant === 'beta' ? wps.beta : wps.a) : options.wpsId
     const scope = options.cell.sourceClass === 'sensor_package' ? 'partial' : 'full'
     const excursionMs = options.longestExcursionMs ?? 0
+    const severity = options.severity ?? 0
     const hasVideo = options.hasVideo ?? false
     const review = options.review ?? null
     const evaluationNo = options.evaluationNo ?? 1
@@ -194,6 +197,7 @@ export async function buildFixture(): Promise<Fixture> {
       check_status: options.status,
       check_scope: scope,
       longest_excursion_ms: excursionMs,
+      severity,
       evaluation_no: evaluationNo,
       review_decision: review,
       review_evaluation_no: reviewEvaluationNo,
@@ -208,6 +212,7 @@ export async function buildFixture(): Promise<Fixture> {
       startedAt: options.startedAt,
       status: options.status,
       longestExcursionMs: excursionMs,
+      severity,
       hasVideo,
       review,
       scope,
@@ -298,6 +303,8 @@ export async function buildFixture(): Promise<Fixture> {
       startedAt: `2026-10-${day}T08:00:00.${microseconds}Z`,
       status,
       longestExcursionMs: status === 'out_of_window' ? 200 * (1 + (index % 2)) : 0,
+      // The longer excursions are the less severe ones, so an order by length cannot pass for the right one.
+      severity: status === 'out_of_window' ? 100 * (2 - (index % 2)) : 0,
       hasVideo: index % 4 === 0,
       review: index % 7 === 0 ? 'accept' : null,
       // Every fourth decision was made before a re-evaluation, so it is outdated.
@@ -323,6 +330,7 @@ export async function buildFixture(): Promise<Fixture> {
     startedAt: '2026-11-02T09:00:00.000000Z',
     status: 'out_of_window',
     longestExcursionMs: 400,
+    severity: 300,
     durationMs: SPIKE.durationMs,
     hasVideo: true,
     videoOffsetMs: 40,
@@ -342,6 +350,7 @@ export async function buildFixture(): Promise<Fixture> {
     startedAt: '2026-11-03T10:00:00.000000Z',
     status: 'out_of_window',
     longestExcursionMs: 600,
+    severity: 900,
     evaluationNo: 2,
   })
   const expired = await weld({
@@ -462,7 +471,7 @@ export function queueOrder(welds: readonly FixtureWeld[]): FixtureWeld[] {
   return [...welds].sort(
     (a, b) =>
       URGENCY[b.status] - URGENCY[a.status] ||
-      b.longestExcursionMs - a.longestExcursionMs ||
+      b.severity - a.severity ||
       b.startedAt.localeCompare(a.startedAt) ||
       Number(b.id) - Number(a.id),
   )

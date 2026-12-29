@@ -71,7 +71,7 @@ describe('the evaluator reaches the status the generator intends', () => {
       .sort(
         (a, b) =>
           rank[b.result.status] - rank[a.result.status] ||
-          b.result.longestExcursionMs - a.result.longestExcursionMs ||
+          b.result.severity - a.result.severity ||
           b.weld.startedAt.getTime() - a.weld.startedAt.getTime(),
       )
     expect(queue[0]?.weld.weldNo).toBe(SHOWCASE[0]?.weldNo)

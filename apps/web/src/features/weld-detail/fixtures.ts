@@ -104,6 +104,7 @@ const base: WeldDetail = {
   notVerifiable: [],
   longestExcursionMs: 0,
   maxOutsidePct: 0,
+  worstDeviationPct: null,
   hasVideo: false,
   rawAvailable: true,
   revisedAfterLateData: false,
@@ -186,6 +187,7 @@ export const outOfWindow: Fixture = {
     flagged: ['current'],
     longestExcursionMs: 1500,
     maxOutsidePct: 13.8,
+    worstDeviationPct: 80,
     hasVideo: true,
     video: { url: '/media/showcase-pool.mp4', offsetMs: 40 },
     checks: [

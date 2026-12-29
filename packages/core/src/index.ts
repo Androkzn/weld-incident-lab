@@ -69,6 +69,8 @@ export type Evaluation = {
   status: CheckStatus
   scope: CheckScope
   longestExcursionMs: number
+  /** D8b: orders the out-of-window welds. The highest among the parameters, never a sum. */
+  severity: number
   /** Largest share of valid ticks outside the window over the checked parameters, in percent. */
   maxOutsidePct: number
   /** One entry per checked parameter, in the order of the Parameter enum. */
@@ -110,6 +112,7 @@ export function evaluateWeld(input: EvaluateInput): Evaluation {
 
   const excursions: Excursion[] = []
   const unverifiedSpans: UnverifiedSpan[] = []
+  let severity = 0
   const checks = Parameter.options.map((parameter) => {
     const ticks = grid.parameters.get(parameter)
     if (!ticks) {
@@ -118,6 +121,7 @@ export function evaluateWeld(input: EvaluateInput): Evaluation {
     const result = checkParameter(parameter, grid, ticks, input.rule.thresholds, recordProblem)
     excursions.push(...result.excursions)
     unverifiedSpans.push(...result.unverifiedSpans)
+    severity = Math.max(severity, result.severity)
     return result.check
   })
   // Collected in parameter order and sort is stable, so equal start times keep that order.
@@ -128,6 +132,7 @@ export function evaluateWeld(input: EvaluateInput): Evaluation {
     status: weldStatus(checks),
     scope: measured.length === Parameter.options.length ? 'full' : 'partial',
     longestExcursionMs: Math.max(0, ...checks.map((check) => check.longestExcursionMs)),
+    severity,
     maxOutsidePct: Math.max(0, ...checks.map((check) => check.outsidePct ?? 0)),
     checks,
     excursions,

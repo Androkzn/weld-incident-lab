@@ -217,6 +217,8 @@ describe('a record from cell to queue', () => {
       review: { decision: 'accept', outdated: true },
     })
     expect(reopened?.maxOutsidePct).toBeGreaterThan(5)
+    // 230 against a limit of 210, in a window 60 wide.
+    expect(reopened?.worstDeviationPct).toBeCloseTo(33.33, 1)
     const after = await detail(uid)
     expect(after.evaluationHistory.map((entry) => [entry.evaluationNo, entry.status])).toEqual([
       [1, 'not_verifiable'],

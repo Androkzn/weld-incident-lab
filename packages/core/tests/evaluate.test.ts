@@ -473,6 +473,45 @@ describe('scope', () => {
   })
 })
 
+describe('severity', () => {
+  const long = record({ durationMs: 10_000 })
+
+  it('AC1.7 a short deep drop is more severe than a long slight drift', () => {
+    const drop = evaluateWeld(disturb(long, 2000, 11, { current: 120 }))
+    const drift = evaluateWeld(disturb(long, 2000, 61, { current: 178 }))
+    expect(drop.longestExcursionMs).toBeLessThan(drift.longestExcursionMs)
+    // 11 ticks of 50 ms, 1.5 window widths below; 61 ticks, 0.05 widths below.
+    expect(drop.severity).toBe(825)
+    expect(drift.severity).toBe(153)
+  })
+
+  it('AC1.7 a weld flagged only by its share outside has a severity', () => {
+    let input = record()
+    for (let fromMs = 600; fromMs < 2600; fromMs += 400) input = disturb(input, fromMs, 2, HIGH)
+    const result = evaluateWeld(input)
+    expect(result).toMatchObject({ status: 'out_of_window', longestExcursionMs: 0 })
+    // 10 ticks of 50 ms, a quarter of the width above.
+    expect(result.severity).toBe(125)
+  })
+
+  it('AC1.7 is the highest of the parameters, not their sum', () => {
+    const current = disturb(long, 2000, 11, { current: 120 })
+    const both = disturb(current, 4000, 11, { voltage: 28 })
+    expect(evaluateWeld(both).severity).toBe(evaluateWeld(current).severity)
+  })
+
+  it('AC1.7 is zero for a weld that is not out of window', () => {
+    expect(evaluateWeld(record()).severity).toBe(0)
+    expect(evaluateWeld(disturb(record(), 1000, 4, HIGH)).severity).toBe(0)
+    expect(evaluateWeld(drop(record(), 1000, 10)).severity).toBe(0)
+  })
+
+  it('AC1.7 counts a reading outside a window without width as one width', () => {
+    const windows = WINDOWS.map((w) => (w.parameter === 'current' ? { ...w, min: 200, max: 200 } : w))
+    expect(evaluateWeld(disturb(record({ windows }), 1000, 5, HIGH)).severity).toBe(250)
+  })
+})
+
 describe('purity', () => {
   it('AC2.9 the thresholds of the given rule decide the result', () => {
     const input = disturb(record(), 1000, 4, HIGH)

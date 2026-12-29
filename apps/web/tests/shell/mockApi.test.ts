@@ -17,13 +17,14 @@ const reviews = `/v1/welds/${mockUid(1, 0)}/reviews`
 const decision = { decision: 'accept', note: '', evaluationNo: 1, idempotencyKey: 'key-00000001' }
 
 describe('mock API keeps the spec rules', () => {
-  it('AC1.1 lists by status, then longest excursion, then newest', async () => {
+  it('AC1.1 lists by status, then severity, then newest', async () => {
     const { items } = WeldListPage.parse(await (await call('/v1/welds?limit=100', 'qa')).json())
     const rank = { out_of_window: 0, not_verifiable: 1, in_window: 2 }
+    const severity = (item: (typeof items)[number]) => item.longestExcursionMs * (item.worstDeviationPct ?? 0)
     const sorted = [...items].sort(
       (a, b) =>
         rank[a.status] - rank[b.status] ||
-        b.longestExcursionMs - a.longestExcursionMs ||
+        severity(b) - severity(a) ||
         Date.parse(b.startedAt) - Date.parse(a.startedAt),
     )
     expect(items.map((item) => item.uid)).toEqual(sorted.map((item) => item.uid))

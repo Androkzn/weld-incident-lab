@@ -8,8 +8,8 @@ import type pg from 'pg'
 /** One keyset page of the review queue (AC1.1, AC1.3). */
 export const QUEUE_PAGE_SQL = `SELECT id FROM weld
 WHERE tenant_id = $1 AND closed_at IS NOT NULL
-  AND (urgency, longest_excursion_ms, started_at, id) < ($2, $3, $4, $5)
-ORDER BY urgency DESC, longest_excursion_ms DESC, started_at DESC, id DESC
+  AND (urgency, severity, started_at, id) < ($2, $3, $4, $5)
+ORDER BY urgency DESC, severity DESC, started_at DESC, id DESC
 LIMIT 50`
 
 /** The raw samples of one weld. recorded_on is what lets the planner skip every other month. */

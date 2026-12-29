@@ -217,6 +217,8 @@ export const WeldListItem = z.object({
   longestExcursionMs: z.number().int(),
   /** Largest share of valid ticks outside the window over the checked parameters, in percent. */
   maxOutsidePct: z.number(),
+  /** Furthest reading of an excursion past its limit, in percent of the window width. Null without one. */
+  worstDeviationPct: z.number().nullable(),
   hasVideo: z.boolean(),
   rawAvailable: z.boolean(),
   revisedAfterLateData: z.boolean(),

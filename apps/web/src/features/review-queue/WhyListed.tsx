@@ -43,6 +43,11 @@ function Excursions({ weld }: { weld: WeldListItem }) {
     <>
       <strong>{names}</strong>
       <span>Longest excursion {formatDuration(weld.longestExcursionMs)}</span>
+      {weld.worstDeviationPct !== null && (
+        <span title="How far the furthest reading was past its limit, compared with the width of the window">
+          Furthest reading {formatPercent(weld.worstDeviationPct)} of the window width past the limit
+        </span>
+      )}
     </>
   )
 }

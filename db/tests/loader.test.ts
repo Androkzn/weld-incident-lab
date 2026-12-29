@@ -84,7 +84,7 @@ describe('loader', () => {
 
   it('writes the derived columns from the latest evaluation and the latest review', async () => {
     const welds = await rows(`SELECT uid, weld_no, wps_id IS NULL AS unlinked, check_status, urgency,
-      check_scope, longest_excursion_ms, evaluation_no, revised_after_late_data, review_decision,
+      check_scope, longest_excursion_ms, severity, evaluation_no, revised_after_late_data, review_decision,
       review_evaluation_no, needs_review, raw_available, video_key, video_offset_ms, recorded_on::text,
       closed_at, last_ingested_at FROM weld ORDER BY weld_no`)
     expect(welds[0]).toMatchObject({
@@ -105,6 +105,7 @@ describe('loader', () => {
       check_status: 'out_of_window',
       urgency: 2,
       longest_excursion_ms: 250,
+      severity: 40,
       evaluation_no: 2,
       revised_after_late_data: true,
       review_decision: 'accept',

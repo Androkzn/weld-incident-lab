@@ -77,12 +77,12 @@ const userOf = ({ tenant, role }: Caller) =>
     tenant: { slug: tenant.slug, name: tenant.name, timeZone: tenant.timeZone },
   })
 
-type SortKey = [rank: number, longest: number, startedMs: number, uid: string]
+type SortKey = [rank: number, severity: number, startedMs: number, uid: string]
 
-// AC1.1: status, then longest excursion, then newest.
+// AC1.1: status, then severity, then newest. A mock weld has one excursion, so its depth times its length will do.
 const sortKey = (item: WeldListItem): SortKey => [
   CheckStatus.options.indexOf(item.status),
-  -item.longestExcursionMs,
+  -item.longestExcursionMs * (item.worstDeviationPct ?? 0),
   -Date.parse(item.startedAt),
   item.uid,
 ]
@@ -96,9 +96,9 @@ const encodeCursor = (item: WeldListItem): string => btoa(JSON.stringify(sortKey
 
 function decodeCursor(cursor: string): SortKey | null {
   try {
-    const [rank, longest, started, uid] = JSON.parse(atob(cursor)) as unknown[]
-    if (typeof rank !== 'number' || typeof longest !== 'number' || typeof started !== 'number') return null
-    return typeof uid === 'string' ? [rank, longest, started, uid] : null
+    const [rank, severity, started, uid] = JSON.parse(atob(cursor)) as unknown[]
+    if (typeof rank !== 'number' || typeof severity !== 'number' || typeof started !== 'number') return null
+    return typeof uid === 'string' ? [rank, severity, started, uid] : null
   } catch {
     return null
   }

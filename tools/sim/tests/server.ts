@@ -75,6 +75,7 @@ function detailOf(weld: Weld): WeldDetail {
     notVerifiable: [],
     longestExcursionMs: evaluation.longestExcursionMs,
     maxOutsidePct: evaluation.maxOutsidePct,
+    worstDeviationPct: null,
     hasVideo: false,
     rawAvailable: true,
     revisedAfterLateData: weld.revised,

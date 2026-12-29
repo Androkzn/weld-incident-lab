@@ -115,7 +115,7 @@ export async function appendEvaluation(
     `UPDATE weld
         SET duration_ms = $2, closed_at = coalesce(closed_at, clock_timestamp()),
             last_ingested_at = clock_timestamp(), evaluation_no = $3, check_status = $4, check_scope = $5,
-            longest_excursion_ms = $6, revised_after_late_data = $7
+            longest_excursion_ms = $6, revised_after_late_data = $7, severity = $8
       WHERE id = $1`,
     [
       record.id,
@@ -125,6 +125,7 @@ export async function appendEvaluation(
       result.scope,
       result.longestExcursionMs,
       revised,
+      result.severity,
     ],
   )
   return { uid: record.uid, status: result.status, evaluationNo, revisedAfterLateData: revised }

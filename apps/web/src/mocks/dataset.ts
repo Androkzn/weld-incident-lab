@@ -178,6 +178,7 @@ function stateSpans(plan: Plan): StateSpan[] | null {
 }
 
 const EXCURSION_START_MS = 2500
+const EXCURSION_DEPTH_PCT = 30
 const HOLE_START_MS = 3000
 
 function isHole(plan: Plan, tick: number): boolean {
@@ -201,7 +202,7 @@ function makeSignals(uid: string, evaluationNo: number, plan: Plan, spans: State
         plan.excursionMs > 0 &&
         ms >= EXCURSION_START_MS &&
         ms <= EXCURSION_START_MS + plan.excursionMs
-      if (excursion) return round(max + (max - min) * 0.3)
+      if (excursion) return round(max + ((max - min) * EXCURSION_DEPTH_PCT) / 100)
       return round((min + max) / 2 + noise(plan.index * 7919 + order * 977 + tick) * (max - min) * 0.2)
     })
     return { parameter, unit: PARAMETER_UNIT[parameter], t, min: values, max: values }
@@ -266,7 +267,7 @@ function makeChecks(plan: Plan): ParameterCheck[] {
         excursionCount: 1,
         outsidePct: outsidePct(plan, expected),
         longestExcursionMs: plan.excursionMs,
-        worstDeviationPct: 30,
+        worstDeviationPct: EXCURSION_DEPTH_PCT,
       }
     }
     if (!plan.reason) return check
@@ -301,7 +302,7 @@ function makeExcursions(plan: Plan): Excursion[] {
       startMs: EXCURSION_START_MS,
       endMs: EXCURSION_START_MS + plan.excursionMs,
       direction: 'above',
-      extreme: round(max + (max - min) * 0.3),
+      extreme: round(max + ((max - min) * EXCURSION_DEPTH_PCT) / 100),
       limit: max,
     },
   ]
@@ -392,6 +393,7 @@ function makeWeld(tenantNo: number, index: number, cells: readonly CellRef[]): M
     flagged: plan.status === 'out_of_window' ? [plan.subject] : [],
     notVerifiable: plan.reason ? [{ parameter: plan.subject, reason: plan.reason }] : [],
     longestExcursionMs: plan.excursionMs,
+    worstDeviationPct: plan.excursionMs > 0 ? EXCURSION_DEPTH_PCT : null,
     maxOutsidePct: outsidePct(plan, Math.floor((plan.durationMs - 800) / INTERVAL_MS) + 1),
     hasVideo,
     rawAvailable: plan.rawAvailable,

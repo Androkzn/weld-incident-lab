@@ -31,7 +31,7 @@ The API is described once, as schemas. The server validates requests and respons
 *Rejected:* types generated from the server. They describe the compiler's view and check nothing at run time.
 
 ## 7. Keyset paging
-The queue is ordered by urgency, longest excursion and time, and pages continue from the last row instead of counting an offset. Page 500 costs the same as page 1, and a weld arriving meanwhile does not shift rows between pages.
+The queue is ordered by urgency, severity and time, and pages continue from the last row instead of counting an offset. Page 500 costs the same as page 1, and a weld arriving meanwhile does not shift rows between pages.
 
 *Limit:* no jumping to page 37. A reviewer works from the top.
 
@@ -48,3 +48,8 @@ The product decides what a person should look at next, not whether to stop the a
 A cell reports its state twice: with every sample, and as a timeline when the record is closed. Where the two name different states for 200 ms or longer, the whole stretch is a conflict; a shorter disagreement changes nothing. Trusting one of the two could invent an excursion or hide one, and nobody would learn that there was a choice. The tolerance is the shortest excursion that counts, and leaves room for clocks that drift.
 
 *Measured* on 668 generated welds that cross tacks and are in window, after making every sample claim `steady`: without this rule 661 came out as out of window and 7 as in window, with it all 668 as not verifiable. *Rejected:* judging each sample by itself, with 200 ms allowed between it and its state in the timeline. That tolerates the same drift, but the edges of a contradiction are still compared with the wrong window: only 476 of the 668 came out as not verifiable.
+
+## 12. The queue is ordered by severity, not by length
+Inside a status the queue used to put the longest excursion first. A slight drift of three seconds then stood above a deep drop of half a second, and a weld flagged only by many short deviations stood last. Severity is the time outside multiplied by the furthest distance outside, in window widths, so that amperes and volts compare. It can be computed from stored results, so records whose raw samples have expired have it too.
+
+*Limit:* all parameters weigh the same, and the furthest reading stands for the whole time outside. Which deviation does the most harm is a question for a welding engineer. Inspection outcomes would answer it with data. *Rejected:* weights per parameter. I would have had to invent them.

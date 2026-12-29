@@ -20,6 +20,8 @@ export type ParameterResult = {
   check: ParameterCheck
   excursions: Excursion[]
   unverifiedSpans: UnverifiedSpan[]
+  /** D8b. Zero unless the parameter is out of window. */
+  severity: number
 }
 
 /** Findings about the record as a whole that keep every parameter from being verified. */
@@ -62,6 +64,18 @@ function runsWhere(count: number, belongs: (index: number) => boolean): Run[] {
 }
 
 const lengthOf = (run: Run): number => run.end - run.start + 1
+
+/** D8b: how far a reading of a window without width is outside has no percentage. It counts as one width. */
+const DEPTH_WITHOUT_WIDTH_PCT = 100
+
+/** D8b: time outside the window, multiplied by the furthest reading in window widths. */
+function severityOf(ticksOutside: number, intervalMs: number, ticks: ParameterTicks): number {
+  let deepestPct = 0
+  for (const { pct } of ticks.deviations.values()) {
+    deepestPct = Math.max(deepestPct, pct ?? DEPTH_WITHOUT_WIDTH_PCT)
+  }
+  return Math.round((ticksOutside * intervalMs * deepestPct) / 100)
+}
 
 /** D8: a run is reported by its worst reading; on a tie the earliest one stands. */
 function describeRun(run: Run, deviations: ReadonlyMap<number, Deviation>) {
@@ -171,6 +185,7 @@ export function checkParameter(
       worstDeviationPct,
     },
     excursions,
+    severity: isOut ? severityOf(ticksOutside, intervalMs, ticks) : 0,
     // Every place is reported, so one reason never hides another.
     unverifiedSpans: [
       ...windowlessRuns.map(toSpan('no_window_defined')),

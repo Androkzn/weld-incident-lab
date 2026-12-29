@@ -111,6 +111,7 @@ function fakeEvaluation(samples: readonly Sample[]): Evaluation {
     status: out ? 'out_of_window' : 'in_window',
     scope: 'partial',
     longestExcursionMs: out ? 250 : 0,
+    severity: out ? 40 : 0,
     maxOutsidePct: out ? 33.5 : 0,
     checks: [check('current', out), check('voltage', false)],
     excursions: out ? [excursion] : [],

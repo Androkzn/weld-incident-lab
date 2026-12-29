@@ -27,7 +27,7 @@ export const TOURS: Record<Role, readonly Stop[]> = {
     {
       mark: 'weld-link',
       show: 'weld-row',
-      text: 'I open the top one: it was outside its limits the longest.',
+      text: 'I open the top one: it went far outside its limits, and for long.',
       press: true,
     },
     { mark: 'weld-summary', text: 'This tells me what happened, how far and for how long.' },

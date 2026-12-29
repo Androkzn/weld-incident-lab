@@ -38,7 +38,7 @@ async function page(query: string) {
 }
 
 describe('review queue', () => {
-  it('AC1.1 orders by status, then longest excursion, then newest', async () => {
+  it('AC1.1 orders by status, then severity, then newest', async () => {
     const result = await page('limit=100')
     expect(result.items.map((item) => item.uid)).toEqual(expected(() => true).slice(0, 100))
     expect(result.items[0]?.uid).toBe(fixture.special.revised.uid)

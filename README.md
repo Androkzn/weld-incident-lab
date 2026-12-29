@@ -42,7 +42,7 @@ The same weld, recorded seven times. A useful check has to tell them apart. Each
 |:---:|:---:|
 | ![Weld W-990001: the current drops to 180 A, below its limit of 210 A, marked in red between the weld-pool clip and the decision panel](docs/images/weld-out-of-window.jpg) | ![Weld W-990002: the seconds without samples are hatched on the signals and called not verifiable](docs/images/weld-not-verifiable.jpg) |
 | **The queue: what to look at first, and why** | **The overview: which cell stands out** |
-| ![Review queue: flagged welds with status and reason, the longest time outside the limits first](docs/images/queue.jpg) | ![Overview: a notice names the cell with about four times the out-of-window rate of the others, above the rates by day](docs/images/overview.jpg) |
+| ![Review queue: flagged welds with status and reason, the most severe first](docs/images/queue.jpg) | ![Overview: a notice names the cell with about four times the out-of-window rate of the others, above the rates by day](docs/images/overview.jpg) |
 
 ## Six problems it addresses
 

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { canonicalSamples, DEFAULT_RULE, evaluateWeld, type Sample } from '@weld/core'
 import { generateWelds, PROFILE_PLAN, referenceData, toEvaluateInput } from '@weld/synth'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -40,6 +41,24 @@ describe.skipIf(missing !== null)('seed({ profile: ci }) end to end', () => {
   afterAll(async () => {
     vi.unstubAllEnvs()
     await database.drop()
+  })
+
+  it('AC1.7 the migration gives stored records the severity the rule gives', async () => {
+    const sql = await readFile(new URL('../migrations/0012_queue_by_severity.sql', import.meta.url), 'utf8')
+    const backfill = /^UPDATE weld w[^;]*;/m.exec(sql)?.[0]
+    if (!backfill) throw new Error('The migration has no backfill')
+    const severities = async () =>
+      (await database.owner.query<{ severity: number }>('SELECT severity FROM weld ORDER BY id')).rows.map(
+        (row) => row.severity,
+      )
+    const fromRule = await severities()
+    expect(fromRule.filter((severity) => severity > 0).length).toBeGreaterThan(10)
+    await database.owner.query('UPDATE weld SET severity = 0')
+    await database.owner.query(backfill)
+    const fromResults = await severities()
+    // Results are stored with 32-bit precision, so a value half way can round to the other side.
+    const furthest = fromRule.map((severity, index) => Math.abs(severity - (fromResults[index] ?? -1)))
+    expect(Math.max(...furthest)).toBeLessThanOrEqual(1)
   })
 
   it('loads the whole profile and reports the rows it wrote', async () => {

@@ -29,6 +29,7 @@ function weld(number: number, overrides: Partial<WeldListItem> = {}): WeldListIt
     notVerifiable: [],
     longestExcursionMs: 0,
     maxOutsidePct: 0,
+    worstDeviationPct: null,
     hasVideo: false,
     rawAvailable: true,
     revisedAfterLateData: false,
@@ -100,6 +101,7 @@ describe('review queue table', () => {
           status: 'out_of_window',
           flagged: ['current', 'voltage'],
           longestExcursionMs: 2200,
+          worstDeviationPct: 75,
           maxOutsidePct: 9,
           revisedAfterLateData: true,
         }),
@@ -123,6 +125,7 @@ describe('review queue table', () => {
     expect(out?.getByText('Out of window')).toBeInTheDocument()
     expect(out?.getByText('Current, Voltage')).toBeInTheDocument()
     expect(out?.getByText('Longest excursion 2.2 s')).toBeInTheDocument()
+    expect(out?.getByText('Furthest reading 75 % of the window width past the limit')).toBeInTheDocument()
     expect(out?.getByText('Revised after late data')).toBeInTheDocument()
     expect(out?.getByText('Awaiting review')).toBeInTheDocument()
     expect(unverified?.getByText('Wire feed speed: Telemetry gap')).toBeInTheDocument()

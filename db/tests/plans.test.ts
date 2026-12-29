@@ -74,7 +74,7 @@ describe.each(['owner', 'application'])('query plans as the %s', (who) => {
     const [, condition, index] = row
     const nodes = await explain(
       `SELECT * FROM weld WHERE tenant_id = $1 AND closed_at IS NOT NULL AND ${condition}
-        ORDER BY urgency DESC, longest_excursion_ms DESC, started_at DESC, id DESC LIMIT 51`,
+        ORDER BY urgency DESC, severity DESC, started_at DESC, id DESC LIMIT 51`,
       [tenantId],
     )
     expect(nodes.flatMap((node) => node['Index Name'] ?? [])).toEqual([index])

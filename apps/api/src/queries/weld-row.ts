@@ -14,7 +14,7 @@ import type {
 /** Columns shared by the queue and the detail, so one weld reads the same in both. */
 export const WELD_COLUMNS = `
   w.id, w.uid, w.weld_no, w.started_at, w.duration_ms, w.job, w.part, w.joint, w.pass,
-  w.urgency, w.check_status, w.check_scope, w.longest_excursion_ms, w.evaluation_no,
+  w.urgency, w.check_status, w.check_scope, w.longest_excursion_ms, w.severity, w.evaluation_no,
   w.video_key, w.raw_available, w.revised_after_late_data,
   c.id AS cell_id, c.name AS cell_name, c.site AS cell_site, c.source_class,
   p.id AS wps_id, p.code AS wps_code, p.revision AS wps_revision, p.process AS wps_process`
@@ -38,6 +38,7 @@ export type WeldRow = {
   check_status: CheckStatus
   check_scope: CheckScope
   longest_excursion_ms: number
+  severity: number
   evaluation_no: number
   video_key: string | null
   raw_available: boolean
@@ -57,6 +58,7 @@ export type CheckSummary = {
   status: ParameterStatus
   reason: NotVerifiableReason | null
   outsidePct: number | null
+  worstDeviationPct: number | null
 }
 
 export type LatestReview = {
@@ -86,6 +88,7 @@ export function toListItem(
   const notVerifiable = checks.flatMap(({ parameter, status, reason }) =>
     status === 'not_verifiable' && reason ? [{ parameter, reason }] : [],
   )
+  const depths = flagged.flatMap(({ worstDeviationPct }) => worstDeviationPct ?? [])
   return {
     uid: row.uid,
     weldNo: row.weld_no,
@@ -103,6 +106,7 @@ export function toListItem(
     notVerifiable,
     longestExcursionMs: row.longest_excursion_ms,
     maxOutsidePct: Math.max(0, ...checks.map((check) => check.outsidePct ?? 0)),
+    worstDeviationPct: depths.length > 0 ? Math.max(...depths) : null,
     hasVideo: row.video_key !== null,
     rawAvailable: row.raw_available,
     revisedAfterLateData: row.revised_after_late_data,

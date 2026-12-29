@@ -44,11 +44,11 @@ export function queueStatement(query: WeldListQuery): { text: string; values: un
   if (query.hasVideo === true) conditions.push('w.video_key IS NOT NULL')
   if (query.hasVideo === false) conditions.push('w.video_key IS NULL')
   if (query.cursor !== undefined) {
-    const [urgency, excursionMs, startedAt, id] = decodeCursor(query.cursor)
+    const [urgency, severity, startedAt, id] = decodeCursor(query.cursor)
     // A row-value comparison matches the weld_queue index, so any page costs the same as the first.
     conditions.push(
-      `(w.urgency, w.longest_excursion_ms, w.started_at, w.id) <
-       (${bind(urgency)}::smallint, ${bind(excursionMs)}::int, ${bind(startedAt)}::timestamptz, ${bind(id)}::bigint)`,
+      `(w.urgency, w.severity, w.started_at, w.id) <
+       (${bind(urgency)}::smallint, ${bind(severity)}::int, ${bind(startedAt)}::timestamptz, ${bind(id)}::bigint)`,
     )
   }
 
@@ -59,7 +59,7 @@ export function queueStatement(query: WeldListQuery): { text: string; values: un
            to_char(w.started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at
       FROM weld w ${WELD_JOINS}
      ${where}
-     ORDER BY w.urgency DESC, w.longest_excursion_ms DESC, w.started_at DESC, w.id DESC
+     ORDER BY w.urgency DESC, w.severity DESC, w.started_at DESC, w.id DESC
      LIMIT ${bind(query.limit + 1)}`
   return { text, values }
 }
@@ -70,7 +70,8 @@ export async function completeRows(client: pg.PoolClient, rows: readonly WeldRow
   const ids = rows.map((row) => row.id)
 
   const checks = await client.query<CheckSummary & { weld_id: string }>(
-    `SELECT weld_id, parameter, status, reason, outside_pct AS "outsidePct"
+    `SELECT weld_id, parameter, status, reason, outside_pct AS "outsidePct",
+            worst_deviation_pct AS "worstDeviationPct"
        FROM unnest($1::bigint[], $2::int[]) AS latest(weld_id, evaluation_no)
        JOIN weld_check USING (weld_id, evaluation_no)
       ORDER BY weld_id, ${PARAMETER_ORDER}`,
@@ -96,8 +97,6 @@ export async function weldPage(client: pg.PoolClient, query: WeldListQuery): Pro
   const last = result.rows.length > query.limit ? rows.at(-1) : undefined
   return {
     items: await completeRows(client, rows),
-    nextCursor: last
-      ? encodeCursor([last.urgency, last.longest_excursion_ms, last.cursor_at, last.id])
-      : null,
+    nextCursor: last ? encodeCursor([last.urgency, last.severity, last.cursor_at, last.id]) : null,
   }
 }

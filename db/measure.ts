@@ -205,10 +205,10 @@ async function loadParameters(client: pg.Client): Promise<Parameters> {
     const deepCursors: string[] = []
     for (let offset = 900; offset < 1100; offset += 5) {
       const found = await client.query<{ u: number; e: number; at: string; id: string }>(
-        `SELECT urgency AS u, longest_excursion_ms AS e, id,
+        `SELECT urgency AS u, severity AS e, id,
                 to_char(started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS at
            FROM weld WHERE closed_at IS NOT NULL
-          ORDER BY urgency DESC, longest_excursion_ms DESC, started_at DESC, id DESC
+          ORDER BY urgency DESC, severity DESC, started_at DESC, id DESC
          OFFSET $1 LIMIT 1`,
         [offset],
       )

@@ -102,6 +102,7 @@ function weldRow({ ids, seed }: Context, prepared: PreparedWeld) {
     check_status: evaluation.status,
     check_scope: evaluation.scope,
     longest_excursion_ms: evaluation.longestExcursionMs,
+    severity: evaluation.severity,
     revised_after_late_data: weld.lateSamples.length > 0,
     review_decision: review?.decision ?? null,
     review_evaluation_no: review?.evaluationNo ?? null,
@@ -112,7 +113,7 @@ const WELD_COLUMNS = `uid uuid, tenant_id int, cell_id int, wps_id int, weld_no 
   joint text, pass smallint, operator text, software_version text, started_at timestamptz, duration_ms int,
   closed_at timestamptz, sample_interval_ms smallint, raw_available boolean, video_key text,
   video_offset_ms int, last_ingested_at timestamptz, evaluation_no int, check_status text,
-  check_scope text, longest_excursion_ms int, revised_after_late_data boolean, review_decision text,
+  check_scope text, longest_excursion_ms int, severity int, revised_after_late_data boolean, review_decision text,
   review_evaluation_no int`
 
 /**
