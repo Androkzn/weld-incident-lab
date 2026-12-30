@@ -42,7 +42,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'The queue sorts it',
-    text: 'The most serious records come first, each with the reason it is there.',
+    text: 'What flagged welds have in common comes first, then single welds, most severe first.',
     built: 'PostgreSQL 17 with row-level security, React and RTK Query',
     icon: (
       <>

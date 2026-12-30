@@ -10,7 +10,7 @@ import { createStore } from '../../src/app/store.ts'
 import { createDataset, TIME_ZONES, USER_NAMES, type MockDataset } from '../../src/mocks/dataset.ts'
 import { createHandlers, mockToken } from '../../src/mocks/handlers.ts'
 import { SESSION_KEY } from '../../src/session/storage.ts'
-import { SEEN_KEY } from '../../src/tour/seen.ts'
+import { SKIPPED_KEY } from '../../src/tour/skipped.ts'
 
 export const server = setupServer()
 
@@ -28,7 +28,7 @@ export function setUpMockApi() {
     api.requests = []
     server.resetHandlers(...createHandlers(api.dataset))
     // No tour starts by itself over a test about something else. A test about tours removes the key.
-    sessionStorage.setItem(SEEN_KEY, Role.options.join(','))
+    sessionStorage.setItem(SKIPPED_KEY, Role.options.join(','))
   })
   afterEach(() => sessionStorage.clear())
   afterAll(() => server.close())

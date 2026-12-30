@@ -47,6 +47,7 @@ const filterOptions = FilterOptions.parse({
   cells: [cell, otherCell],
   procedures: [procedure],
   range: { from: null, to: null },
+  softwareVersions: ['4.2.1', '4.3.0'],
   lastIngestedAt: '2026-12-28T15:00:00Z',
 })
 

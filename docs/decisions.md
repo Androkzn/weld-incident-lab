@@ -53,3 +53,13 @@ A cell reports its state twice: with every sample, and as a timeline when the re
 Inside a status the queue used to put the longest excursion first. A slight drift of three seconds then stood above a deep drop of half a second, and a weld flagged only by many short deviations stood last. Severity is the time outside multiplied by the furthest distance outside, in window widths, so that amperes and volts compare. It can be computed from stored results, so records whose raw samples have expired have it too.
 
 *Limit:* all parameters weigh the same, and the furthest reading stands for the whole time outside. Which deviation does the most harm is a question for a welding engineer. Inspection outcomes would answer it with data. *Rejected:* weights per parameter. I would have had to invent them.
+
+## 13. Patterns are counted, not learned
+Nobody reviews thousands of flagged welds one by one, and they often share a cause. The product compares how often a finding occurs with each cell, software version and procedure, and names what stands out (D13). The same welds always give the same patterns, every figure can be checked by hand, and each one opens the welds behind it.
+
+*Limit:* what happens together need not be cause and effect, so the page calls it a lead. Only recorded facts can be named: a bad batch of wire stays invisible until the batch is in the record. Two causes that always occur together cannot be told apart. The patterns in the demo are built into the generated data, so finding them shows that the rule works and nothing about real shops. *Rejected:* a trained model. There are no inspection outcomes to train it on, and it could not say in one sentence why it names a cell. Clustering: it groups welds that look alike and leaves the question of what they share to the reader.
+
+## 14. A fixed cause is closed as a group, and watched
+Without a way to close it, a pattern would stand at the top until its welds leave the period, and people stop reading a list that never changes. Closing sets the welds seen so far aside and compares the next ones on their own, so a fault that returns is named again. This follows corrective action as quality systems know it: act on the cause, then check that it worked.
+
+*Limit:* the welds already flagged stay in the queue, because a repair does not check them. A returning fault needs ten flagged welds before it is named (D13). *Rejected:* hiding a pattern for a number of days. It would also hide a repair that did not work.

@@ -1,14 +1,23 @@
 import type { FilterOptions, SourceClass, Summary, SummaryQuery, Totals, WpsRef } from '@weld/contracts'
 import type pg from 'pg'
 
-type CellRow = { id: number; name: string; site: string; sourceClass: SourceClass }
+export type CellRow = { id: number; name: string; site: string; sourceClass: SourceClass }
 
-const CELLS = 'SELECT id, name, site, source_class AS "sourceClass" FROM cell ORDER BY site, name'
-const PROCEDURES = 'SELECT id, code, revision, process FROM wps ORDER BY code, revision'
+export const CELLS = 'SELECT id, name, site, source_class AS "sourceClass" FROM cell ORDER BY site, name'
+export const PROCEDURES = 'SELECT id, code, revision, process FROM wps ORDER BY code, revision'
 
 export async function filterOptions(client: pg.PoolClient): Promise<FilterOptions> {
   const cells = await client.query<CellRow>(CELLS)
   const procedures = await client.query<WpsRef>(PROCEDURES)
+  // One step through the index per version: DISTINCT would read every weld of the tenant.
+  const versions = await client.query<{ version: string }>(
+    `WITH RECURSIVE step AS (
+       SELECT min(software_version) AS version FROM weld WHERE closed_at IS NOT NULL
+       UNION ALL
+       SELECT (SELECT min(software_version) FROM weld WHERE closed_at IS NOT NULL AND software_version > step.version)
+         FROM step WHERE step.version IS NOT NULL)
+     SELECT version FROM step WHERE version IS NOT NULL`,
+  )
   // Separate subqueries, so that each extreme can be read from the end of an index.
   const times = await client.query<{ from: Date | null; to: Date | null; ingested: Date | null }>(
     `SELECT (SELECT min(started_at) FROM weld WHERE closed_at IS NOT NULL) AS "from",
@@ -19,6 +28,7 @@ export async function filterOptions(client: pg.PoolClient): Promise<FilterOption
   return {
     cells: cells.rows,
     procedures: procedures.rows,
+    softwareVersions: versions.rows.map((row) => row.version),
     range: { from: range?.from?.toISOString() ?? null, to: range?.to?.toISOString() ?? null },
     lastIngestedAt: range?.ingested?.toISOString() ?? null,
   }
@@ -49,7 +59,7 @@ const COUNTS = `count(*) FILTER (WHERE urgency = 2)::int AS out_of_window,
             count(*) FILTER (WHERE urgency > 0 AND needs_review)::int AS awaiting_review`
 
 /** Welds of a period. $1 and $2 are its bounds, both inclusive and both optional. */
-const LISTED = `closed_at IS NOT NULL
+export const LISTED = `closed_at IS NOT NULL
                 AND ($1::timestamptz IS NULL OR started_at >= $1)
                 AND ($2::timestamptz IS NULL OR started_at <= $2)`
 

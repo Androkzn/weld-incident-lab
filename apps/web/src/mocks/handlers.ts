@@ -10,6 +10,7 @@ import {
   EvidencePackage,
   SignedEvidencePackage,
   FilterOptions,
+  PatternReport,
   LiveCheckName,
   Review,
   Role,
@@ -25,6 +26,7 @@ import {
   WeldListPage,
   WeldListQuery,
   type SignalSeries,
+  type Finding,
 } from '@weld/contracts'
 import { LiveCheckResponse } from '@weld/contracts/recovery'
 import { http, HttpResponse } from 'msw/http'
@@ -132,13 +134,45 @@ const dayIn = (timeZone: string, iso: string): string =>
     new Date(iso),
   )
 
+const softwareOf = (tenant: MockTenant, { uid }: WeldListItem): string | undefined =>
+  tenant.welds.get(uid)?.detail.softwareVersion
+
+/** What the current evaluation found, by the status it gave. */
+const findingsOf = ({ status, flagged, notVerifiable }: WeldListItem): Finding[] =>
+  status === 'out_of_window' ? flagged : notVerifiable.map(({ reason }) => reason)
+
+/** Every kind of fault is spread evenly over the mock cells, so no pattern stands out here. */
+function comparePatterns(tenant: MockTenant, params: URLSearchParams) {
+  const query = SummaryQuery.safeParse(Object.fromEntries(params))
+  if (!query.success) return invalid()
+  const { from, to } = query.data
+  const flagged = rows(tenant).filter(
+    (item) => inRange(item.startedAt, from, to) && item.status !== 'in_window',
+  )
+  return HttpResponse.json(
+    PatternReport.parse({
+      from: from ?? null,
+      to: to ?? null,
+      flagged: flagged.length,
+      covered: 0,
+      patterns: [],
+      closed: [],
+      newest:
+        flagged
+          .map((item) => item.startedAt)
+          .sort()
+          .at(-1) ?? null,
+    }),
+  )
+}
+
 function listWelds(tenant: MockTenant, params: URLSearchParams) {
   const raw: Record<string, string> = Object.fromEntries(params)
   if (params.has('status')) raw.status = params.getAll('status').join(',')
   const query = WeldListQuery.safeParse(raw)
   if (!query.success) return invalid()
-  const { status, cellId, wpsId, from, to, review, hasVideo, scope, procedureLinked, find, cursor, limit } =
-    query.data
+  const { status, cellId, wpsId, software, finding, from, to, review, hasVideo } = query.data
+  const { scope, procedureLinked, find, cursor, limit } = query.data
   const after = cursor === undefined ? null : decodeCursor(cursor)
   if (cursor !== undefined && !after) return invalid()
 
@@ -146,6 +180,8 @@ function listWelds(tenant: MockTenant, params: URLSearchParams) {
     .filter((item) => !status || status.includes(item.status))
     .filter((item) => cellId === undefined || item.cell.id === cellId)
     .filter((item) => wpsId === undefined || item.procedure?.id === wpsId)
+    .filter((item) => software === undefined || softwareOf(tenant, item) === software)
+    .filter((item) => !finding || findingsOf(item).some((found) => finding.includes(found)))
     .filter((item) => inRange(item.startedAt, from, to))
     .filter((item) => !review || (review === 'reviewed') === isReviewed(item))
     .filter((item) => hasVideo === undefined || item.hasVideo === hasVideo)
@@ -332,6 +368,7 @@ export function createHandlers(dataset: MockDataset = createDataset()) {
             cells: tenant.cells,
             procedures: tenant.procedures,
             range: { from: times[0] ?? null, to: times.at(-1) ?? null },
+            softwareVersions: ['synthetic-1.0'],
             lastIngestedAt: LAST_INGESTED_AT,
           }),
         )
@@ -347,6 +384,10 @@ export function createHandlers(dataset: MockDataset = createDataset()) {
         const summary = summarise(tenant, params(request))
         return summary.ok ? HttpResponse.json(Totals.parse(await summary.json())) : summary
       }),
+    ),
+    http.get(
+      path(ROUTES.patterns),
+      secured(({ tenant }, request) => comparePatterns(tenant, params(request))),
     ),
     http.get(
       path(ROUTES.welds),

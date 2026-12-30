@@ -5,7 +5,7 @@ import { ROLE_LABEL } from '../ui/vocabulary.ts'
 import { TOURS } from './scripts.ts'
 import styles from './ControlBar.module.css'
 import { GLIDE_MS, planStop } from './timing.ts'
-import { tourEnded, type RunningTour } from './tourSlice.ts'
+import { tourSkipped, type RunningTour } from './tourSlice.ts'
 
 type Props = {
   running: RunningTour
@@ -48,7 +48,7 @@ export function ControlBar({ running, controls, isUnderWay, still, onNext, child
       <button type="button" className={styles.next} onClick={onNext}>
         Next
       </button>
-      <button type="button" className={styles.skip} onClick={() => dispatch(tourEnded())}>
+      <button type="button" className={styles.skip} onClick={() => dispatch(tourSkipped(running.role))}>
         Skip tour
       </button>
     </section>

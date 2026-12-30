@@ -5,7 +5,6 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { OverviewView, type OverviewViewProps } from '../../src/features/overview/index.tsx'
 import { toBuckets } from '../../src/features/overview/buckets.ts'
-import { findStandout, MIN_WELDS } from '../../src/features/overview/standout.ts'
 import { TimeZoneContext } from '../../src/ui/time-zone.ts'
 
 const counts = (out: number, unverified: number, inside: number) => ({
@@ -40,18 +39,10 @@ function summaryOf(overrides: Record<string, unknown> = {}): Summary {
   })
 }
 
-const twoCells = (first: ReturnType<typeof counts>, second: ReturnType<typeof counts>) =>
-  summaryOf({
-    byCell: [
-      { cell: cell(1, 'C-01'), counts: first },
-      { cell: cell(2, 'C-02'), counts: second },
-    ],
-    byProcedure: [],
-  })
-
 const filterOptions = FilterOptions.parse({
   cells: [],
   procedures: [],
+  softwareVersions: [],
   range: { from: '2026-01-01T00:00:00.000Z', to: '2026-12-28T14:05:00.000Z' },
   lastIngestedAt: null,
 })
@@ -181,44 +172,6 @@ describe('rates', () => {
     await user.keyboard('{ArrowLeft}')
     expect(link(/^2026-12-27:/)).toHaveFocus()
     expect(screen.getByRole('tooltip')).toHaveTextContent('2026-12-27')
-  })
-})
-
-describe('standout rule', () => {
-  it('names a cell at twice the rate of the others', () => {
-    // 8 % against 4 %.
-    expect(findStandout(twoCells(counts(8, 0, 192), counts(16, 0, 184)))).toMatchObject({
-      kind: 'found',
-      group: { name: 'C-02' },
-    })
-  })
-
-  it('stays silent just below twice the rate', () => {
-    expect(findStandout(twoCells(counts(8, 0, 192), counts(15, 0, 185))).kind).toBe('none')
-  })
-
-  it('does not call out a cell with too few welds, however high its rate', () => {
-    const small = counts(20, 0, MIN_WELDS - 21)
-    expect(findStandout(twoCells(counts(8, 0, 192), small)).kind).toBe('too_few')
-    expect(findStandout(twoCells(counts(8, 0, 192), counts(20, 0, MIN_WELDS - 20))).kind).toBe('found')
-  })
-
-  it('writes the sentence from the numbers', () => {
-    show({ summary: twoCells(counts(6, 0, 194), counts(25, 0, 175)) })
-    expect(
-      screen.getByText(
-        (_, node) =>
-          node?.tagName === 'P' &&
-          node.textContent ===
-            'C-02 had 12.5 % of its welds out of window, about four times the rate of the other cells.',
-      ),
-    ).toBeInTheDocument()
-  })
-
-  it('says when nothing stands out and states the minimum', () => {
-    show({ summary: twoCells(counts(10, 0, 190), counts(11, 0, 189)) })
-    expect(screen.getByText('No cell or procedure stands out on its out-of-window rate.')).toBeInTheDocument()
-    expect(screen.getByText(/fewer than 50 welds are not compared/)).toBeInTheDocument()
   })
 })
 

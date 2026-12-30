@@ -2,6 +2,7 @@ import styles from './SectionLinks.module.css'
 
 /** The headings of the first page, by id. */
 const SECTIONS = [
+  { id: 'approach', label: 'Approach' },
   { id: 'cases', label: 'Seven cases' },
   { id: 'problems', label: 'Problems' },
   { id: 'how-it-works', label: 'How it works' },

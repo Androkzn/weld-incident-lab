@@ -1,18 +1,22 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
-import { api, useFiltersQuery, useTotalsQuery, useWeldsInfiniteQuery } from '../api/api.ts'
+import { api, useFiltersQuery, usePatternsQuery, useTotalsQuery, useWeldsInfiniteQuery } from '../api/api.ts'
 import { describeError } from '../api/errors.ts'
 import { useAppDispatch } from '../app/hooks.ts'
+import { ClosedPatterns, Patterns } from '../features/patterns/index.tsx'
 import { ReviewQueueView } from '../features/review-queue/index.tsx'
 import {
   DEFAULT_QUEUE_FILTERS,
   filtersFromSearchParams,
   filtersToSearchParams,
+  queuePath,
   queueSearch,
   type UrlFilters,
 } from '../queue/filtersCodec.ts'
+import { DEFAULT_PERIOD, PERIOD_IN_WORDS, periodDates } from '../queue/period.ts'
 import { formatDateTime } from '../ui/format.ts'
 import { useTimeZone } from '../ui/time-zone.ts'
+import { useClosePattern } from './useClosePattern.ts'
 
 export function QueuePage() {
   const { search } = useLocation()
@@ -55,6 +59,30 @@ function Queue() {
     void options.refetch()
   }
 
+  // Above the default view only: a narrowed list is already an answer to what was asked.
+  const isStart = queueSearch(filters) === queueSearch(DEFAULT_QUEUE_FILTERS)
+  const newest = options.data?.range.to
+  const period = periodDates(DEFAULT_PERIOD, newest, timeZone)
+  // The auditor starts on the decided welds: there, what was fixed belongs above them (AC17.3).
+  const isDecided = queueSearch(filters) === queueSearch({ review: 'reviewed' })
+  const patterns = usePatternsQuery(period, {
+    skip: !(isStart || isDecided) || !newest,
+    refetchOnMountOrArgChange: 30,
+  })
+  const onClose = useClosePattern(patterns.currentData)
+  const insights = isStart ? (
+    (newest || !options.data) && (
+      <Patterns
+        report={patterns.currentData ?? (patterns.isError || options.isError ? null : undefined)}
+        period={PERIOD_IN_WORDS[DEFAULT_PERIOD]}
+        queueHref={(chosen) => queuePath({ ...chosen, ...period })}
+        onClose={onClose}
+      />
+    )
+  ) : isDecided && patterns.currentData ? (
+    <ClosedPatterns closed={patterns.currentData.closed} />
+  ) : null
+
   const received = options.data?.lastIngestedAt
   return (
     <div className="page">
@@ -84,6 +112,7 @@ function Queue() {
         onFiltersChange={changeFilters}
         filterOptions={options.data}
         totals={totals.currentData ?? (totals.isError ? null : undefined)}
+        insights={insights}
         // The filters travel with the link, so the way back survives a reload of the weld page.
         weldHref={(uid) => `/welds/${uid}${search}`}
       />

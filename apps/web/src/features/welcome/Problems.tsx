@@ -15,7 +15,7 @@ type Problem = {
 /** 47 failures; the shares are on page 6 of the report. One failure can have several causes. */
 const HSE: Source = { name: 'HSE, 2024', href: 'https://www.hse.gov.uk/Research/assets/docs/rr1215.pdf' }
 
-/** The heaviest first: what makes welds break, what a certificate requires, what software gets wrong. */
+/** From too many welds, over what a single record hides, to keeping a fault fixed. */
 const PROBLEMS: Problem[] = [
   {
     title: 'More welds than anyone can inspect',
@@ -24,12 +24,31 @@ const PROBLEMS: Problem[] = [
       text: 'of 47 weld failures studied in Britain had too little inspection among their causes.',
       source: HSE,
     },
-    answer: 'The most serious records come first, and each says why it is on the list.',
+    answer:
+      'What the flagged welds share comes first: one cause can explain many of them. Then single welds, most severe first.',
     icon: (
       <>
         <path d="M3.5 5.5h17M3.5 11h6M3.5 16.5h5" />
         <circle cx="15" cy="14.5" r="4.2" />
         <path d="m18.1 17.6 3 3" />
+      </>
+    ),
+  },
+  {
+    title: 'Many flags, one cause',
+    fact: {
+      figure: 'None',
+      text: 'of the robots stands out by itself, and still they share a cause. We planted such a case in our data.',
+    },
+    answer:
+      'Flags are compared by cell, procedure and software version. What stands out is named, with where to look and what to do next.',
+    icon: (
+      <>
+        <circle cx="5" cy="5.5" r="2" />
+        <circle cx="5" cy="12" r="2" />
+        <circle cx="5" cy="18.5" r="2" />
+        <circle cx="18" cy="12" r="3.2" />
+        <path d="M7 6.3 15.2 10.6M7 12h7.8M7 17.7l8.2-4.3" />
       </>
     ),
   },
@@ -82,32 +101,17 @@ const PROBLEMS: Problem[] = [
     ),
   },
   {
-    title: 'One system, many customers',
+    title: 'A fixed fault comes back',
     fact: {
-      figure: 'No. 1',
-      text: 'on the list of security risks for APIs: opening the record of someone else by its ID.',
+      figure: '10.2',
+      text: 'is the clause of ISO 9001 about corrective action: remove the cause of a fault, then check that it worked.',
       source: {
-        name: 'OWASP',
-        href: 'https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization',
+        name: 'Advisera',
+        href: 'https://advisera.com/articles/iso-9001-2015-vs-9001-2026-main-differences/',
       },
     },
     answer:
-      'The database itself keeps their records apart. The weld of another customer is “not found”, even by its exact ID.',
-    icon: (
-      <>
-        <ellipse cx="12" cy="5.8" rx="7.5" ry="2.8" />
-        <path d="M4.5 5.8v12.4c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8V5.8M12 8.6V21" />
-      </>
-    ),
-  },
-  {
-    title: 'Faults are hard to reproduce',
-    fact: {
-      figure: 'Once',
-      text: 'is how often each weld is made. The second in which the network dropped does not come back.',
-    },
-    answer:
-      'A simulator replays shop-floor faults on demand, from a dropped network to a drifting clock, and checks each outcome.',
+      'A person closes the whole group with a note. Its next welds are watched, and if the fault returns, the group is back.',
     icon: (
       <>
         <path d="M4.5 10A7.8 7.8 0 0 1 18.8 8M19.5 14A7.8 7.8 0 0 1 5.2 16" />
@@ -122,7 +126,7 @@ export function Problems() {
   return (
     <section className={styles.section} aria-labelledby="problems">
       <SectionHeading id="problems" title="Six real problems it solves">
-        Four come from the shop floor, two from building software for it. Each figure links to its source.
+        All six come from the shop floor. Each figure links to its source.
       </SectionHeading>
       <ul className={styles.problems}>
         {PROBLEMS.map((problem) => (

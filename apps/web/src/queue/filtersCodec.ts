@@ -1,4 +1,4 @@
-import { CheckStatus, WeldListQuery } from '@weld/contracts'
+import { CheckStatus, Finding, WeldListQuery } from '@weld/contracts'
 import type { QueueFilters } from '../features/review-queue/index.tsx'
 
 /** Everything the queue URL can filter by (AC1.2). */
@@ -34,6 +34,13 @@ export function filtersFromSearchParams(params: URLSearchParams): UrlFilters {
   const wpsId = shape.wpsId.safeParse(read('wpsId'))
   if (read('wpsId') && wpsId.success) filters.wpsId = wpsId.data
 
+  const software = shape.software.safeParse(read('software'))
+  if (software.success && software.data) filters.software = software.data
+
+  const named = params.getAll('finding').join(',').split(',')
+  const finding = Finding.options.filter((option) => named.includes(option))
+  if (finding.length > 0) filters.finding = finding
+
   const from = shape.from.safeParse(read('from'))
   if (from.success && from.data) filters.from = from.data
   const to = shape.to.safeParse(read('to'))
@@ -63,6 +70,8 @@ export function filtersToSearchParams(filters: UrlFilters): URLSearchParams {
   if (filters.status?.length) params.set('status', filters.status.join(','))
   if (filters.cellId !== undefined) params.set('cellId', String(filters.cellId))
   if (filters.wpsId !== undefined) params.set('wpsId', String(filters.wpsId))
+  if (filters.software) params.set('software', filters.software)
+  if (filters.finding?.length) params.set('finding', filters.finding.join(','))
   if (filters.from) params.set('from', filters.from)
   if (filters.to) params.set('to', filters.to)
   if (filters.review) params.set('review', filters.review)

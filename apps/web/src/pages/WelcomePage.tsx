@@ -77,7 +77,7 @@ export function WelcomePage() {
         roles={options.data?.roles ?? Role.options}
         busy={!options.data || attempt.isLoading}
         onEnter={(role, { path = requested, shop = tenant } = {}) =>
-          void enterAs({ role, shop, path, tour: 'first-time' })
+          void enterAs({ role, shop, path, tour: 'unless-skipped' })
         }
         liveTest={liveTest}
       />

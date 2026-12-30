@@ -4,7 +4,6 @@ import { formatCount, formatDateTime } from '../../ui/format.ts'
 import { StatusLegend } from '../../ui/StatusLegend.tsx'
 import { useTimeZone } from '../../ui/time-zone.ts'
 import type { OverviewPeriod, OverviewViewProps } from './contract.ts'
-import { Headline } from './Headline.tsx'
 import styles from './Overview.module.css'
 import { barScale, cellGroups, procedureGroups } from './groups.ts'
 import { Ranking } from './Ranking.tsx'
@@ -55,13 +54,15 @@ function UpTo({ summary, filterOptions, queueHref }: OverviewViewProps) {
   )
 }
 
-function Figures({ summary, queueHref }: { summary: Summary; queueHref: OverviewViewProps['queueHref'] }) {
+type FiguresProps = { summary: Summary } & Pick<OverviewViewProps, 'queueHref' | 'insights'>
+
+function Figures({ summary, queueHref, insights }: FiguresProps) {
   const cells = cellGroups(summary.byCell)
   const procedures = procedureGroups(summary.byProcedure)
   const lists = { totals: summary.totals, scale: barScale([...cells, ...procedures]), queueHref }
   return (
     <>
-      <Headline summary={summary} queueHref={queueHref} />
+      {insights}
       <Tiles summary={summary} queueHref={queueHref} />
       <StatusLegend />
       <TrendChart summary={summary} queueHref={queueHref} />
@@ -120,7 +121,7 @@ function Body(props: OverviewViewProps) {
           Loading the new period…
         </p>
       )}
-      <Figures summary={summary} queueHref={props.queueHref} />
+      <Figures summary={summary} queueHref={props.queueHref} insights={props.insights} />
     </div>
   )
 }

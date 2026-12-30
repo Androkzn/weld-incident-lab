@@ -1,6 +1,9 @@
 import {
+  ClosePattern,
   CreateReview,
   FilterOptions,
+  PatternClosed,
+  PatternReport,
   Review,
   ROUTES,
   SignedEvidencePackage,
@@ -22,6 +25,7 @@ import type { Database } from '../database.ts'
 import { weldDetail, type ReadContext } from '../queries/detail.ts'
 import { evidencePackage, signPackage } from '../queries/evidence-package.ts'
 import { filterOptions, summary, totals } from '../queries/overview.ts'
+import { closePattern, patterns } from '../queries/patterns.ts'
 import { weldPage } from '../queries/queue.ts'
 import { createReview } from '../queries/reviews.ts'
 import { weldSignals } from '../queries/signals.ts'
@@ -62,6 +66,34 @@ export function protectedRoutes({ config, database, tokens }: Dependencies): Fas
 
     app.get(ROUTES.totals, { schema: { ...ok(Totals), querystring: SummaryQuery } }, async (request) =>
       database.withTenant(principalOf(request).tenant, 'read', (client) => totals(client, request.query)),
+    )
+
+    app.get(
+      ROUTES.patterns,
+      { schema: { ...ok(PatternReport), querystring: SummaryQuery } },
+      async (request) =>
+        database.withTenant(principalOf(request).tenant, 'read', (client) =>
+          patterns(client, request.query, readContext(principalOf(request))),
+        ),
+    )
+
+    app.post(
+      ROUTES.patternClosings,
+      {
+        config: { roles: ['qa'] },
+        schema: {
+          security: bearer,
+          body: ClosePattern,
+          response: { 200: PatternClosed, 201: PatternClosed, ...errorResponses },
+        },
+      },
+      async (request, reply) => {
+        const principal = principalOf(request)
+        const { replayed } = await database.withTenant(principal.tenant, 'write', (client, tenant) =>
+          closePattern(client, { tenantId: tenant.id, principal, body: request.body }),
+        )
+        return reply.code(replayed ? 200 : 201).send({ closed: true })
+      },
     )
 
     app.get(ROUTES.welds, { schema: { ...ok(WeldListPage), querystring: WeldListQuery } }, async (request) =>

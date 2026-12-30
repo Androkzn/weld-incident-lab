@@ -3,7 +3,12 @@ import type { IconName } from '../../ui/Icon.tsx'
 import { SOURCE_CLASS_LABEL } from '../../ui/vocabulary.ts'
 import type { QueueFilters } from '../review-queue/contract.ts'
 import { percent, total, type Counts } from './rates.ts'
-import { MIN_WELDS, procedureName } from './standout.ts'
+
+/** Below this one weld can swing a rate. */
+export const MIN_WELDS = 50
+
+const procedureName = (procedure: Summary['byProcedure'][number]['procedure']): string =>
+  procedure ? `${procedure.code} rev ${procedure.revision}` : 'No procedure linked'
 
 export type RankedGroup = {
   key: string

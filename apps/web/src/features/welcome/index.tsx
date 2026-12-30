@@ -1,4 +1,5 @@
 import type { WelcomeViewProps } from './contract.ts'
+import { Approach } from './Approach.tsx'
 import { Architecture } from './Architecture.tsx'
 import { Cases } from './Cases.tsx'
 import { Hero } from './Hero.tsx'
@@ -22,6 +23,7 @@ export function WelcomeView({ dataset, liveTest, ...entry }: WelcomeViewProps) {
       <Hero dataset={dataset} busy={entry.busy} onEnter={entry.onEnter} />
       <Roles {...entry} />
       <div className={`page ${styles.body}`}>
+        <Approach dataset={dataset} />
         <Cases dataset={dataset} busy={entry.busy} onEnter={entry.onEnter} />
         <Problems />
         <HowItWorks />

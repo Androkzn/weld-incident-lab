@@ -244,6 +244,8 @@ export type ScenarioSignals = {
   samples: Sample[]
   lateSamples: Sample[]
   stateSpans: StateSpan[] | null
+  /** The parameters that leave their window, for any length of time. */
+  deviating: Parameter[]
 }
 
 /** The telemetry of one record as the server receives it. */
@@ -276,5 +278,6 @@ export function buildScenarioSignals(
   if (scenario === 'duplicate_chunk' || scenario === 'conflicting_samples') {
     samples.push(...resentChunk(random, complete, scenario === 'conflicting_samples'))
   }
-  return { samples, lateSamples, stateSpans }
+  const deviating = [...new Set(events.deviations.flatMap(({ parameters }) => parameters))]
+  return { samples, lateSamples, stateSpans, deviating }
 }

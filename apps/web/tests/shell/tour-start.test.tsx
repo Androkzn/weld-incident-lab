@@ -1,9 +1,10 @@
+import type { Role } from '@weld/contracts'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockUid } from '../../src/mocks/dataset.ts'
-import { SEEN_KEY } from '../../src/tour/seen.ts'
-import { tourEnded } from '../../src/tour/tourSlice.ts'
+import { SKIPPED_KEY } from '../../src/tour/skipped.ts'
+import { tourSkipped } from '../../src/tour/tourSlice.ts'
 import { renderApp, seedSession, setUpMockApi } from './harness.tsx'
 
 vi.mock('../../src/features/overview/index.tsx', () => import('./fakeViews.tsx'))
@@ -13,7 +14,7 @@ vi.mock('../../src/features/weld-detail/index.tsx', () => import('./fakeViews.ts
 setUpMockApi()
 
 // A visitor who has not had any tour yet.
-beforeEach(() => sessionStorage.removeItem(SEEN_KEY))
+beforeEach(() => sessionStorage.removeItem(SKIPPED_KEY))
 
 const QUEUE = '/queue?status=out_of_window%2Cnot_verifiable&review=unreviewed'
 
@@ -25,7 +26,7 @@ function open(address: string) {
     router,
     user,
     running: () => store.getState().tour.running,
-    skipTour: () => act(() => void store.dispatch(tourEnded())),
+    skipTour: (role: Role) => act(() => void store.dispatch(tourSkipped(role))),
     /** Presses a way in on the first page, which is closed until the shops are known. */
     enter: async (name: string) => {
       const way = await screen.findByRole('button', { name })
@@ -58,10 +59,15 @@ describe('the start of a tour', () => {
     },
   )
 
-  it('AC15.1 the same role again starts none, another role starts its own', async () => {
-    const { router, user, running, enter } = open('/')
+  it('AC15.1 starts again for the same role until it is skipped, each role on its own', async () => {
+    const { router, user, running, enter, skipTour } = open('/')
     await enter('Sign in as Production manager')
     await waitFor(() => expect(running()).not.toBeNull())
+
+    await user.click(screen.getByRole('link', { name: 'Weld Review' }))
+    await enter('Sign in as Production manager')
+    await waitFor(() => expect(running()).toEqual({ role: 'manager', stop: 0 }))
+    skipTour('manager')
 
     await user.click(screen.getByRole('link', { name: 'Weld Review' }))
     await enter('Sign in as Production manager')
@@ -95,18 +101,18 @@ describe('the start of a tour', () => {
     expect(running()).toBeNull()
   })
 
-  it('AC15.1 another role chosen in the header starts its tour, but only the first time', async () => {
+  it('AC15.1 another role chosen in the header starts its tour, until it is skipped', async () => {
     seedSession('qa')
     const { router, running, skipTour, choose } = open('/queue')
     await choose('View as', /^Production manager/)
     await waitFor(() => expect(router.url).toBe('/overview'))
     expect(running()).toEqual({ role: 'manager', stop: 0 })
-    skipTour()
+    skipTour('manager')
 
     await choose('View as', /^Quality engineer/)
     await waitFor(() => expect(router.url).toBe(QUEUE))
     expect(running()).toEqual({ role: 'qa', stop: 0 })
-    skipTour()
+    skipTour('qa')
 
     await choose('View as', /^Production manager/)
     await waitFor(() => expect(router.url).toBe('/overview'))
@@ -119,14 +125,14 @@ describe('the start of a tour', () => {
     await choose('Shop', /^Harbour Pipe Works/)
     await waitFor(() => expect(screen.getByRole('banner')).toHaveTextContent('Harbour Pipe Works'))
     expect(running()).toBeNull()
-    expect(sessionStorage.getItem(SEEN_KEY)).toBeNull()
+    expect(sessionStorage.getItem(SKIPPED_KEY)).toBeNull()
   })
 })
 
 describe('the tour button in the header', () => {
   it('AC15.1 starts the tour of the role again, from its page and its first stop, at any time', async () => {
     seedSession('manager')
-    sessionStorage.setItem(SEEN_KEY, 'manager')
+    sessionStorage.setItem(SKIPPED_KEY, 'manager')
     const { router, user, running, skipTour } = open(`/welds/${mockUid(1, 0)}`)
     for (const time of ['first', 'second']) {
       await user.click(tourButton())
@@ -134,7 +140,7 @@ describe('the tour button in the header', () => {
       expect(running(), `the ${time} time`).toEqual({ role: 'manager', stop: 0 })
       // The running tour has its own way out.
       expect(tourButton()).toBeDisabled()
-      skipTour()
+      skipTour('manager')
       expect(tourButton()).toBeEnabled()
     }
   })

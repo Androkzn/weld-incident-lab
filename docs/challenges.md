@@ -19,11 +19,12 @@ Records from a shop floor are never clean. The simulator creates the following c
 | The rules change next year | rule version, limits and sample digest stored with every evaluation | Old results stay, each with the rules and limits it used | AC2.9, AC5.3 |
 | Millions of samples | 200,000+ welds and 20 million+ samples, see [performance.md](performance.md) | Queue pages stay fast; old raw data is dropped by partition and results stay | AC1.3, AC8.1, AC8.2 |
 | Several customers in one database | two tenants | Isolation is enforced by the database, not by remembering a filter | AC6.2 |
+| Different robots fail in the same way, because of something they share | planted in the generated data: software version 4.3.0 on three robots at two sites | The version is named with its cells, where to look first and what to do next | AC16.2, AC16.7 |
 | Another team has not delivered yet | the dashboard runs on a mock API (`npm run dev:mock -w @weld/web`) checked against the same contract as the server | Work continues, and drift between the two sides fails a test | contract tests |
 
 ## How real the problems are
 
-The first page names six problems. For five of them there is a public figure; each links to its source there. This is what the sources say, and what they do not.
+The first page names six problems. For five of them there is a public source; each links to its source there. This is what the sources say, and what they do not.
 
 | Problem | What the source says | What it does not say |
 |---|---|---|
@@ -31,8 +32,8 @@ The first page names six problems. For five of them there is a public figure; ea
 | A two-second fault is easy to miss | In the same report, 21 % had incorrect application or awareness of welding parameters as a cause | How often a robot leaves its limits, and for how long. I found no public figure |
 | Months later, someone asks why | Quality records are kept for at least 5 years ([CWB, audit preparation checklist](https://www.cwbgroup.org/document/1380), based on CSA W47.1) | Whether sensor data belongs to those records |
 | Missing data looks like no problem | The simplest delivery mode of MQTT sends a message "zero or more times" ([AWS IoT](https://docs.aws.amazon.com/iot/latest/developerguide/mqtt.html)) | How often a shop loses data. That it goes unnoticed is my assumption |
-| One system, many customers | Reaching the record of someone else by its ID is first on the list of API security risks ([OWASP, 2023](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization)) | Anything about welding software in particular |
-| Faults are hard to reproduce | Nothing: this one follows from the work. Each weld is made once | |
+| Many flags, one cause | Nothing: the case on the page is planted in the generated data | How often flags share a cause in a real shop. That is the first thing to try on real records |
+| A fixed fault comes back | Clause 10.2 of ISO 9001 is about nonconformity and corrective action, in the 2015 and in the 2026 edition ([Advisera](https://advisera.com/articles/iso-9001-2015-vs-9001-2026-main-differences/)) | How often a fault returns |
 
 ## Not known from outside
 

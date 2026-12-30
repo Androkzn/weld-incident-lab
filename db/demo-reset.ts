@@ -4,6 +4,7 @@ import pg from 'pg'
 export type DemoResetReport = {
   reviews: number
   auditEvents: number
+  closings: number
   /** Welds whose decision summary was recomputed. */
   welds: number
 }
@@ -11,7 +12,7 @@ export type DemoResetReport = {
 /** Token subjects of the demo sign-in. Seeded rows use `seed:`, so they are never matched. */
 const DEMO_PREFIX = 'demo:'
 
-const APPEND_ONLY = ['review', 'audit_event']
+const APPEND_ONLY = ['review', 'audit_event', 'pattern_closing']
 
 async function setAppendOnly(client: pg.ClientBase, action: 'ENABLE' | 'DISABLE'): Promise<void> {
   for (const table of APPEND_ONLY) {
@@ -24,6 +25,9 @@ async function removeDemoRows(client: pg.ClientBase): Promise<DemoResetReport> {
     'DELETE FROM review WHERE starts_with(reviewer_id, $1) RETURNING weld_id',
     [DEMO_PREFIX],
   )
+  const closings = await client.query('DELETE FROM pattern_closing WHERE starts_with(closed_by_id, $1)', [
+    DEMO_PREFIX,
+  ])
   const events = await client.query('DELETE FROM audit_event WHERE starts_with(actor_id, $1)', [DEMO_PREFIX])
   const weldIds = [...new Set(reviews.rows.map((row) => row.weld_id))]
   // The summary on the weld goes back to the latest remaining decision, or to none.
@@ -35,7 +39,12 @@ async function removeDemoRows(client: pg.ClientBase): Promise<DemoResetReport> {
     [weldIds],
   )
   // A sub-select without a row sets both columns to NULL, which is what "no decision" is.
-  return { reviews: reviews.rowCount ?? 0, auditEvents: events.rowCount ?? 0, welds: weldIds.length }
+  return {
+    reviews: reviews.rowCount ?? 0,
+    auditEvents: events.rowCount ?? 0,
+    closings: closings.rowCount ?? 0,
+    welds: weldIds.length,
+  }
 }
 
 /**

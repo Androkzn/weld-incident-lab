@@ -153,8 +153,8 @@ describe('the tour', () => {
       'qa',
       MARKS.filter((mark) => !['infrared', 'play'].includes(mark)),
     )
-    passUntil(says('other-signal'))
-    passUntil(() => !says('other-signal')())
+    passUntil(says('zoom'))
+    passUntil(() => !says('zoom')())
     pass(1000)
     expect(screen.getByText(textOf('decide-inspect'))).toBeInTheDocument()
     passUntil(isYourTurn)
@@ -167,12 +167,13 @@ describe('the tour', () => {
     expect(stop()).toBe(0)
     show(MARKS)
     pass(100)
-    expect(screen.getByText(textOf('awaiting-review'))).toBeInTheDocument()
+    expect(screen.getByText(textOf('patterns'))).toBeInTheDocument()
 
     show([])
-    passUntil(() => stop() === 1)
+    // The two stops after it are optional, so the tour waits at the one after them.
+    passUntil(() => stop() === 3)
     pass(9000)
-    expect(stop()).toBe(1)
+    expect(stop()).toBe(3)
     pass(1500)
     expect(stop()).toBeUndefined()
     expect(screen.queryByRole('region')).not.toBeInTheDocument()
@@ -224,7 +225,7 @@ describe('the tour', () => {
 
   it('AC15.2 stands still while the visitor is in another tab', () => {
     const { stop } = open('qa')
-    passUntil(says('awaiting-review'))
+    passUntil(says('patterns'))
     const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
     pass(20_000)
     expect(stop()).toBe(0)
@@ -265,7 +266,7 @@ describe('the tour', () => {
 
   it('AC15.3 a press on the controls does not end the tour', () => {
     const { stop } = open('qa')
-    passUntil(says('awaiting-review'))
+    passUntil(says('patterns'))
     press(screen.getByText(ROLE_LABEL.qa, { selector: 'strong' }))
     fireEvent.keyDown(within(controls()).getByRole('button', { name: 'Next' }), { key: 'Enter' })
     expect(stop()).toBe(0)
@@ -289,16 +290,16 @@ describe('the tour', () => {
     const { pressed, stop } = open('qa')
     pass(60_000)
     expect(stop()).toBe(0)
-    next()
-    pass(60_000)
-    next()
-    pass(60_000)
+    for (let stops = 0; stops < 3; stops += 1) {
+      next()
+      pass(60_000)
+    }
     expect(screen.getByText(textOf('weld-link'))).toBeInTheDocument()
     expect(pressed).toEqual([])
     next()
     expect(pressed).toEqual(['weld-link'])
     pass(60_000)
-    expect(stop()).toBe(3)
+    expect(stop()).toBe(4)
   })
 
   it('AC15.5 with less motion the pointer and the words are there without a glide', () => {
@@ -310,9 +311,9 @@ describe('the tour', () => {
 
   it('says each text politely and once, and takes no focus when it starts', () => {
     open('qa')
-    passUntil(says('awaiting-review'))
+    passUntil(says('patterns'))
     expect(controls()).toHaveAccessibleName('Tour: Quality engineer')
-    const [words, ...others] = screen.getAllByText(textOf('awaiting-review'))
+    const [words, ...others] = screen.getAllByText(textOf('patterns'))
     expect(others).toEqual([])
     expect(words?.parentElement).toHaveAttribute('aria-live', 'polite')
     expect(document.body).toHaveFocus()
@@ -377,7 +378,7 @@ describe("the visitor's turn", () => {
     ])
     await user.click(await other("Auditor's tour"))
     await waitFor(() => expect(running()).toEqual({ role: 'auditor', stop: 0 }))
-    expect(router.url).toBe('/queue?review=reviewed')
+    await waitFor(() => expect(router.url).toBe('/queue?review=reviewed'))
     expect(store.getState().session.session?.user).toMatchObject({
       role: 'auditor',
       tenant: { slug: 'harbour' },

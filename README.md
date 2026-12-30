@@ -4,6 +4,8 @@
 
 **Weld Review checks every robot weld record against its welding procedure and lists the welds a person should look at, with the reason and the exact second.** It is made for quality engineers whose robot cells record thousands of welds a week, more than anyone can inspect. If data is missing, it says so and does not assume the weld was fine.
 
+**Nobody can review thousands of flagged welds one by one, so it first shows what they have in common**: one cell, one software version or one procedure, with where to look first and what to do next.
+
 ## [Open it live: https://weld-review.andreitekhtelev.dev][live]
 
 [![First page of Weld Review: a weld-pool clip above the welding current, which drops below its limit, the amount of data, and three roles to step into](docs/images/first-page.jpg)][live]
@@ -24,6 +26,20 @@ Pick a role and you are in. Each role opens with a tour of about 30 seconds thro
 
 The first two are flagged. The queue puts the most serious on top, and a person decides: inspect the weld, accept the record or ask for the missing data.
 
+## From thousands of flags to a few things to check
+
+Flagged welds often share a cause. Weld Review compares every cell, software version and procedure with all other welds and names what stands out. For Northline, the last 30 days hold 1,038 flagged welds, and 482 of them belong to one of three patterns:
+
+| What they share | What was found | All other welds |
+|---|---|---|
+| **Cell C-02** | 203 of 1,540 welds out of window, 13.2&nbsp;% | 3.2&nbsp;% |
+| **Cell S-02** | 250 of 1,563 welds not verifiable, 16&nbsp;% | 2.5&nbsp;% |
+| **Software 4.3.0**, on three robots at two sites | Wire feed speed outside its limits in 29 of 768 welds, 3.8&nbsp;% | 1.0&nbsp;% |
+
+In the third, no robot stands out by itself; only the version does. Each pattern opens exactly the welds it counts and says how many a week to expect if nothing changes. It is a lead, not a proven cause. It is counted, not learned: the [rule](docs/spec.md#3-definitions) is written down as D13, and the same welds always give the same answer.
+
+All three are built into the generated data, to show that the rule finds them. Real causes need real records.
+
 ## One weld, seven situations
 
 The same weld, recorded seven times. A useful check has to tell them apart. Each link opens it live: pick a role, and the weld is there. Click its chart, and the clip jumps to that moment. Short on time? Open the first two.
@@ -41,17 +57,17 @@ The same weld, recorded seven times. A useful check has to tell them apart. Each
 | W-990001: the current left its limits | W-990002: the same seconds are missing |
 |:---:|:---:|
 | ![Weld W-990001: the current drops to 180 A, below its limit of 210 A, marked in red between the weld-pool clip and the decision panel](docs/images/weld-out-of-window.jpg) | ![Weld W-990002: the seconds without samples are hatched on the signals and called not verifiable](docs/images/weld-not-verifiable.jpg) |
-| **The queue: what to look at first, and why** | **The overview: which cell stands out** |
-| ![Review queue: flagged welds with status and reason, the most severe first](docs/images/queue.jpg) | ![Overview: a notice names the cell with about four times the out-of-window rate of the others, above the rates by day](docs/images/overview.jpg) |
+| **The start page: a few causes first, then single welds** | **The overview: which cell stands out** |
+| ![Start page of the quality engineer: three patterns behind the flagged welds, each with where to look first, what to do next and a button to close it](docs/images/queue.jpg) | ![Overview: a notice names the cell with about four times the out-of-window rate of the others, above the rates by day](docs/images/overview.jpg) |
 
 ## Six problems it addresses
 
-- **More welds than anyone can inspect.** The most serious records come first, each with the reason it is there.
+- **More welds than anyone can inspect.** What flagged welds have in common comes first, then the most serious records, each with the reason it is there.
+- **Many flags, one cause.** Flags are compared by cell, procedure and software version, and what stands out is named with a next step.
 - **A two-second fault is easy to miss.** Each reading is compared with the limits for its moment.
 - **Months later, someone asks why.** One signed file holds results, limits, rule version and decision.
 - **Missing data looks like no problem.** Welds with lost or contradictory readings are listed, not passed over.
-- **One system, many customers.** The database itself keeps their records apart, even if a query forgets to filter.
-- **Faults are hard to reproduce.** A simulator replays seven of them and checks each outcome.
+- **A fixed fault comes back.** A person closes the whole group with a note. If the fault returns among the next welds, the group is back.
 
 How real each one is, with public sources: [docs/challenges.md](docs/challenges.md#how-real-the-problems-are).
 
@@ -59,8 +75,8 @@ How real each one is, with public sources: [docs/challenges.md](docs/challenges.
 
 [![The tour of the quality engineer: a pointer with the engineer's picture presses Play, the clip runs in false colours, and the weld pool dims as the current drops below its limit](docs/images/tour.jpg)][live]
 
-- **Quality engineer**: "Which welds do I inspect today?" Starts on the review queue. The tour opens the first weld, plays the moment it left its limits and leaves the decision to you.
-- **Production manager**: "Which cell needs attention?" Starts on the overview. The tour compares days, cells and procedures, then opens the welds behind a number.
+- **Quality engineer**: "Which welds do I inspect today?" Starts on the review queue, with what the flagged welds have in common on top. The tour shows that, opens the first weld, plays the moment it left its limits and leaves the decision to you.
+- **Production manager**: "Which cell needs attention?" Starts on the overview, with the same patterns and how many such welds a week to expect if nothing changes. The tour compares days, cells and procedures, then opens the welds behind a number.
 - **Auditor**: "Can I trust the record of this weld?" Starts on the decided welds. The tour checks who decided, which version of the rule was used and what the record cannot prove, and ends at the signed evidence.
 
 Why two shops? Northline Fabrication builds pipe skids for data centres, Harbour Pipe Works pipe spools for ships. Their limits differ, so limits are data, not code. Their records never mix: Harbour cannot find W-990001.
@@ -83,6 +99,7 @@ flowchart LR
 | If you want to see | Look at |
 |---|---|
 | The rules that decide a status, as pure functions | [packages/core](packages/core/src/index.ts) |
+| The rule that finds what flagged welds share | [patterns.ts](packages/core/src/patterns.ts) |
 | Clip and signals on one clock, camera offset included | [useWeldClock.ts](apps/web/src/features/weld-detail/useWeldClock.ts) |
 | Late, repeated and contradictory data | [ingest/chunk.ts](apps/api/src/ingest/chunk.ts) |
 | A bad network that loses, repeats and reorders real HTTP calls | [tools/sim/src/link.ts](tools/sim/src/link.ts) |

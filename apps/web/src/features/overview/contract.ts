@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { FilterOptions, Summary } from '@weld/contracts'
 import type { QueueFilters } from '../review-queue/contract.ts'
 
@@ -23,4 +24,6 @@ export type OverviewViewProps = {
    * filters bring their own, so a figure always links to exactly the welds it counts (AC0.3).
    */
   queueHref: (filters: QueueFilters) => string
+  /** What the flagged welds of the period have in common. The first thing to read. */
+  insights?: ReactNode
 }

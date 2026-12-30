@@ -1,17 +1,18 @@
 /**
- * Operations function: migrations, seed, status and the nightly demo reset, run inside the VPC because the database has no
+ * Operations function: migrations, seed, relabel, status and the nightly demo reset, run inside the VPC because the database has no
  * public address. Invoked by deploy.sh, and by a daily schedule for the demo reset.
  */
 import pg from 'pg'
 import { resetDemoReviews } from '@weld/db/demo-reset'
 import { migrate, type AppLogin } from '@weld/db/migrate'
-import { seed, seedReference } from '@weld/db/seed'
+import { relabelSoftware, seed, seedReference } from '@weld/db/seed'
 import { PROFILE_PLAN, type SeedProfile } from '@weld/synth'
 
 type OpsEvent =
   | { action: 'migrate' }
   | { action: 'reset-demo' }
   | { action: 'status'; profile: SeedProfile }
+  | { action: 'relabel'; profile: SeedProfile; seed?: number; now?: Date }
   | { action: 'seed'; profile: SeedProfile; seed?: number; now?: Date; range: { from: number; to: number } }
 
 export async function handler(input: unknown): Promise<unknown> {
@@ -30,6 +31,13 @@ export async function handler(input: unknown): Promise<unknown> {
     }
     case 'status':
       return status(env('DATABASE_URL'), event.profile)
+    case 'relabel':
+      return relabelSoftware({
+        connectionString: env('DATABASE_URL'),
+        profile: event.profile,
+        seed: event.seed,
+        now: event.now,
+      })
     case 'seed':
       return seed({
         connectionString: env('DATABASE_URL'),
@@ -85,7 +93,12 @@ function parseEvent(input: unknown): OpsEvent {
   if (event.action === 'migrate') return { action: 'migrate' }
   if (event.action === 'reset-demo') return { action: 'reset-demo' }
   if (event.action === 'status') return { action: 'status', profile: parseProfile(event.profile) }
-  if (event.action !== 'seed') throw new Error('action must be migrate, seed, status or reset-demo')
+  if (event.action === 'relabel') {
+    return { action: 'relabel', profile: parseProfile(event.profile), ...parseOrigin(event) }
+  }
+  if (event.action !== 'seed') {
+    throw new Error('action must be migrate, seed, relabel, status or reset-demo')
+  }
 
   const from = parseInteger(event.from, 'from')
   const to = parseInteger(event.to, 'to')
@@ -93,9 +106,16 @@ function parseEvent(input: unknown): OpsEvent {
   return {
     action: 'seed',
     profile: parseProfile(event.profile),
+    ...parseOrigin(event),
+    range: { from, to },
+  }
+}
+
+/** What the records are generated from. Left out, the defaults of the seed apply. */
+function parseOrigin(event: Record<string, unknown>): { seed?: number; now?: Date } {
+  return {
     seed: event.seed === undefined ? undefined : parseInteger(event.seed, 'seed'),
     now: event.now === undefined ? undefined : parseInstant(event.now),
-    range: { from, to },
   }
 }
 

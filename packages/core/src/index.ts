@@ -15,6 +15,8 @@ import { checkParameter, notInScope, type RecordProblem } from './checkParameter
 import { minMaxBuckets } from './downsample.ts'
 import { buildTickGrid } from './tickGrid.ts'
 
+export * from './patterns.ts'
+
 /**
  * Domain rules of Weld Review. Pure functions, no I/O.
  * Definitions D1-D12 and acceptance criteria AC2.x and AC3.2 are in docs/spec.md.

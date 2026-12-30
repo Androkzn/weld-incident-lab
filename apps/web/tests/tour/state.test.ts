@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createStore } from '../../src/app/store.ts'
 import { sessionEnded, signedIn } from '../../src/session/sessionSlice.ts'
 import { TOURS, YOUR_TURN } from '../../src/tour/scripts.ts'
-import { hasSeenTour, SEEN_KEY } from '../../src/tour/seen.ts'
-import { tourAdvanced, tourStarted } from '../../src/tour/tourSlice.ts'
+import { hasSkippedTour, SKIPPED_KEY } from '../../src/tour/skipped.ts'
+import { tourAdvanced, tourSkipped, tourStarted } from '../../src/tour/tourSlice.ts'
 
 const STOPS = Role.options.flatMap((role) => TOURS[role])
 
@@ -66,15 +66,17 @@ describe('the state of a tour', () => {
     user: { name: 'A. Person', role: 'qa', tenant: { slug: 'north', name: 'North', timeZone: 'UTC' } },
   })
 
-  it('AC15.1 a tour that has started is remembered in this tab, for its role alone', () => {
+  it('AC15.1 a tour that was skipped is remembered in this tab, for its role alone', () => {
     const store = createStore()
-    const seen = () => Role.options.filter((role) => hasSeenTour(role))
+    const seen = () => Role.options.filter((role) => hasSkippedTour(role))
     expect(seen()).toEqual([])
-    store.dispatch(tourStarted('auditor'))
+    store.dispatch(tourStarted('manager'))
+    expect(seen()).toEqual([])
+    store.dispatch(tourSkipped('auditor'))
     expect(seen()).toEqual(['auditor'])
-    store.dispatch(tourStarted('qa'))
+    store.dispatch(tourSkipped('qa'))
     expect(seen()).toEqual(['qa', 'auditor'])
-    expect(sessionStorage.getItem(SEEN_KEY)).toBe('auditor,qa')
+    expect(sessionStorage.getItem(SKIPPED_KEY)).toBe('auditor,qa')
   })
 
   it.each(Role.options)("counts the stops of %s to one past the last, the visitor's turn", (role) => {

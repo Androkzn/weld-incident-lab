@@ -85,6 +85,7 @@ export function ReviewQueueView(props: ReviewQueueViewProps) {
         )}
         <p className="muted small">{WINDOW_MEANING}</p>
       </header>
+      {props.insights}
       {totals ? (
         <CountLine totals={totals} filters={filters} onFiltersChange={onFiltersChange} />
       ) : (

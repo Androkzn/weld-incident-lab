@@ -60,7 +60,7 @@ describe('demo reset', () => {
 
   it('removes what visitors did and keeps the seeded decisions', async () => {
     vi.stubEnv('DEMO_SIGN_IN', 'true')
-    expect(await resetDemoReviews(OWNER_URL)).toEqual({ reviews: 2, auditEvents: 2, welds: 2 })
+    expect(await resetDemoReviews(OWNER_URL)).toEqual({ reviews: 2, auditEvents: 2, closings: 0, welds: 2 })
     const reviews = await database.owner.query('SELECT reviewer_id, decision FROM review')
     expect(reviews.rows).toEqual([{ reviewer_id: 'seed:qa.shift1', decision: 'needs_data' }])
     expect(await count(database.owner, 'audit_event')).toBe(1)
@@ -73,7 +73,7 @@ describe('demo reset', () => {
   it('AC4.4 leaves the append-only triggers on, and can run again', async () => {
     await expect(database.owner.query('DELETE FROM review')).rejects.toThrow('review is append-only')
     await expect(database.owner.query('DELETE FROM audit_event')).rejects.toThrow('append-only')
-    expect(await resetDemoReviews(OWNER_URL)).toEqual({ reviews: 0, auditEvents: 0, welds: 0 })
+    expect(await resetDemoReviews(OWNER_URL)).toEqual({ reviews: 0, auditEvents: 0, closings: 0, welds: 0 })
   })
 
   it('cannot be run by a service login', async () => {

@@ -16,7 +16,8 @@ export function Hero({ dataset, busy, onEnter }: Props) {
           <h1>Which robot welds need a person?</h1>
           <p className={styles.lead}>
             Robot cells record thousands of welds a week, and nobody can inspect them all. Weld Review checks
-            every record against its welding procedure, lists the welds a person should look at, and says why.
+            every record against its welding procedure, says which ones a person should look at and why, and
+            finds what they have in common.
           </p>
           <button type="button" className={styles.primary} disabled={busy} onClick={() => onEnter('qa')}>
             Review the flagged welds

@@ -130,7 +130,10 @@ LOADED="$(ops_field welds)"
 # Every slice, also after an interruption, must use the same reference instant.
 STATE="${INFRA}/.cache/seed-${ACCOUNT}-${AWS_REGION}-${STAGE}-${SEED_PROFILE}-${SEED}"
 if ((LOADED >= TOTAL)); then
-  echo "${LOADED} welds are already loaded, nothing to do"
+  echo "${LOADED} welds are already loaded, not seeding again"
+  # The generator may give them another software version than when they were loaded.
+  invoke_ops "{\"action\":\"relabel\",\"profile\":\"${SEED_PROFILE}\",\"seed\":${SEED}}"
+  echo "software version brought up to date on $(ops_field relabelled) welds"
 else
   if ((LOADED == 0)) || [[ ! -f "${STATE}" ]]; then
     ((LOADED == 0)) || fail "the database holds ${LOADED} welds but ${STATE} is missing; see infra/README.md"

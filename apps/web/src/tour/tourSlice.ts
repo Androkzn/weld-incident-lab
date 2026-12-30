@@ -22,6 +22,10 @@ const tourSlice = createSlice({
     tourEnded(state) {
       state.running = null
     },
+    /** Ended on purpose: it does not start by itself again for this role (AC15.1). */
+    tourSkipped(state, _action: PayloadAction<Role>) {
+      state.running = null
+    },
   },
   extraReducers: (builder) => {
     // A tour shows the pages of one role: it does not outlive the session it was started in.
@@ -31,5 +35,5 @@ const tourSlice = createSlice({
   },
 })
 
-export const { tourStarted, tourAdvanced, tourEnded } = tourSlice.actions
+export const { tourStarted, tourAdvanced, tourEnded, tourSkipped } = tourSlice.actions
 export const tourReducer = tourSlice.reducer

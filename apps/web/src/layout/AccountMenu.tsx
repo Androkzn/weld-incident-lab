@@ -101,7 +101,7 @@ export function AccountMenu({ user }: { user: User }) {
                     detail={ROLE_QUESTION[option]}
                     current={option === role}
                     busy={attempt.isLoading}
-                    onChoose={() => void change({ role: option, shop: tenant.slug, tour: 'first-time' })}
+                    onChoose={() => void change({ role: option, shop: tenant.slug, tour: 'unless-skipped' })}
                   />
                 ))}
               </Group>

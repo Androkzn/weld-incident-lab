@@ -253,6 +253,32 @@ const SOFTWARE_VERSIONS: Record<SourceClass, string[]> = {
   sensor_package: ['1.4.2'],
 }
 
+/**
+ * A cause hidden on purpose (D13): during the last part of the period the robots of the first shop, at two
+ * sites, also run this version, and most of their wire feed deviations happen on it. No robot stands out by
+ * itself. Only the version is chosen by the finding; the signals and results are those of any other weld.
+ */
+export const PLANTED_VERSION = '4.3.0'
+const PLANTED = { tenant: 'northline', sourceClass: 'adaptive_robot', lastPart: 0.25 } as const
+const PLANTED_SHARE = { feedDeviates: 0.8, other: 0.15 }
+/** Keeps these draws apart from those of the record, which stay as they were. */
+const PLANTED_STREAM = 1_000_000_000
+
+function softwareVersionOf(
+  { profile, seed }: Context,
+  index: number,
+  cell: ReferenceData['cells'][number],
+  { usualVersion, feedDeviates }: { usualVersion: string; feedDeviates: boolean },
+): string {
+  const isAffected =
+    cell.tenant === PLANTED.tenant &&
+    cell.sourceClass === PLANTED.sourceClass &&
+    index >= PROFILE_PLAN[profile].welds * (1 - PLANTED.lastPart)
+  if (!isAffected) return usualVersion
+  const share = feedDeviates ? PLANTED_SHARE.feedDeviates : PLANTED_SHARE.other
+  return createRandom(seed, PLANTED_STREAM + index).chance(share) ? PLANTED_VERSION : usualVersion
+}
+
 function rawRetained(context: Context, startedAt: Date): boolean {
   const ageMs = context.now.getTime() - startedAt.getTime()
   return ageMs <= PROFILE_PLAN[context.profile].rawRetentionDays * DAY_MS
@@ -293,12 +319,16 @@ function ordinaryWeld(context: Context, index: number): GeneratedWeld {
   const expected = EXPECTED_STATUS[scenario]
 
   // A record without a linked procedure was still welded to one, so its signals look the same.
-  const signals = buildScenarioSignals(
+  const { deviating, ...signals } = buildScenarioSignals(
     random,
     scenario,
     { durationMs, windows: procedure.windows, measured: source.parameters },
     source.hasStateTimeline,
   )
+
+  const identified = identity(random)
+  const operator = random.chance(0.04) ? null : `op.${String(random.int(1, 14)).padStart(2, '0')}`
+  const usualVersion = random.pick(SOFTWARE_VERSIONS[cell.sourceClass])
 
   return {
     index,
@@ -306,9 +336,12 @@ function ordinaryWeld(context: Context, index: number): GeneratedWeld {
     cell: cell.name,
     procedure: scenario === 'no_procedure' ? null : { code: procedure.code, revision: procedure.revision },
     weldNo: `W-${100_000 + index}`,
-    ...identity(random),
-    operator: random.chance(0.04) ? null : `op.${String(random.int(1, 14)).padStart(2, '0')}`,
-    softwareVersion: random.pick(SOFTWARE_VERSIONS[cell.sourceClass]),
+    ...identified,
+    operator,
+    softwareVersion: softwareVersionOf(context, index, cell, {
+      usualVersion,
+      feedDeviates: expected.final === 'out_of_window' && deviating.includes('wire_feed_speed'),
+    }),
     startedAt,
     durationMs,
     sampleIntervalMs: SAMPLE_INTERVAL_MS,

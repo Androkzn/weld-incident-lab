@@ -70,7 +70,7 @@ function visitorsOwn(page: Page): string[] {
   return seen
 }
 
-test("AC15.1 a role's tour starts by itself once, again from the header, and not before a chosen weld", async ({
+test("AC15.1 a role's tour starts by itself until it is skipped, again from the header, and not before a chosen weld", async ({
   page,
 }) => {
   // They asked for this weld, so they get it at once, although they have had no tour yet.
@@ -87,7 +87,7 @@ test("AC15.1 a role's tour starts by itself once, again from the header, and not
   await expect(controls(page)).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Take the tour' }).click()
-  await goOn(page, 'qa', 'awaiting-review')
+  await goOn(page, 'qa', 'patterns')
 })
 
 test("AC15.2 the quality engineer's tour opens the first weld, plays its clip and leaves the decision to the visitor", async ({
@@ -102,7 +102,7 @@ test("AC15.2 the quality engineer's tour opens the first weld, plays its clip an
   await expect(weldHeading(page, weldNo)).toBeVisible()
   // A person is not as fast as this test: for them the signals are there before they are looked at.
   await expect(page.getByRole('slider', { name: 'Current over time' })).toBeVisible()
-  await goOn(page, 'qa', 'other-signal')
+  await goOn(page, 'qa', 'infrared')
   await expect(page.getByRole('button', { name: 'Whole weld' })).toBeEnabled()
   await goOn(page, 'qa')
 
@@ -160,7 +160,7 @@ test('AC15.2 the tour goes on by itself', async ({ page }) => {
 
 test('AC15.3 a press on the page ends the tour and does its work', async ({ page }) => {
   await chooseRole(page, 'qa')
-  await goOn(page, 'qa', 'why-listed')
+  await goOn(page, 'qa', 'weld-link')
   // Not uncheck(): the address holds the filters, so the box changes a moment after the click.
   await page.getByRole('checkbox', { name: 'Not verifiable' }).click()
   await expect(page).toHaveURL('/queue?status=out_of_window&review=unreviewed')
@@ -168,7 +168,7 @@ test('AC15.3 a press on the page ends the tour and does its work', async ({ page
 
   // And in the light: what the tour points at is what a visitor is most likely to press.
   await page.getByRole('button', { name: 'Take the tour' }).click()
-  await canBeRead(await goOn(page, 'qa', 'why-listed'))
+  await canBeRead(await goOn(page, 'qa', 'weld-link'))
   const weldNo = await firstWeld(page).innerText()
   await pressAt(page, firstWeld(page))
   await expect(weldHeading(page, weldNo)).toBeVisible()
@@ -188,7 +188,7 @@ test('AC15.3 "Skip tour" and Escape leave the visitor on the same page, with eve
   await expect(page).toHaveURL(address)
 
   await page.getByRole('button', { name: 'Take the tour' }).click()
-  await goOn(page, 'qa', 'why-listed')
+  await goOn(page, 'qa', 'weld-link')
   await page.keyboard.press('Escape')
   await expect(controls(page)).toHaveCount(0)
   await expect(firstWeld(page)).toBeVisible()
@@ -201,7 +201,9 @@ test.describe('on a phone', () => {
     // Without motion no stop passes while it is looked at.
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await chooseRole(page, 'qa')
-    for (const { mark } of TOURS.qa) {
+    // The small data set of this suite holds no pattern, so nothing has these two marks.
+    const absent = ['pattern-steps', 'pattern-close']
+    for (const { mark } of TOURS.qa.filter((stop) => !absent.includes(stop.mark))) {
       const words = await goOn(page, 'qa', mark)
       await canBeRead(words)
       const bubble = words.locator('..')

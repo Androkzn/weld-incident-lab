@@ -2,7 +2,7 @@ import { webcrypto } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { DemoDataset, Role, ROUTES, SignedEvidencePackage } from '@weld/contracts'
-import { SEEN_KEY } from '../../src/tour/seen.ts'
+import { SKIPPED_KEY } from '../../src/tour/skipped.ts'
 
 /** The first showcase record: a current excursion with a clip. */
 const SHOWCASE = 'W-990001'
@@ -36,7 +36,7 @@ async function tabTo(page: Page, target: Locator) {
 
 // The guided tours have tests of their own (tour.spec.ts). Here the page moves only when the test does.
 test.beforeEach(async ({ page }) => {
-  const seen: [string, string] = [SEEN_KEY, Role.options.join(',')]
+  const seen: [string, string] = [SKIPPED_KEY, Role.options.join(',')]
   await page.addInitScript(([key, roles]) => sessionStorage.setItem(key, roles), seen)
 })
 

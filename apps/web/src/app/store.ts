@@ -2,8 +2,8 @@ import { combineReducers, configureStore, createListenerMiddleware, isAnyOf } fr
 import { api } from '../api/api.ts'
 import { sessionEnded, sessionReducer, signedIn } from '../session/sessionSlice.ts'
 import { loadSession, saveSession } from '../session/storage.ts'
-import { rememberTour } from '../tour/seen.ts'
-import { tourReducer, tourStarted } from '../tour/tourSlice.ts'
+import { rememberSkip } from '../tour/skipped.ts'
+import { tourReducer, tourSkipped } from '../tour/tourSlice.ts'
 
 const reducer = combineReducers({
   session: sessionReducer,
@@ -25,8 +25,8 @@ export function createStore() {
     },
   })
   listener.startListening({
-    actionCreator: tourStarted,
-    effect: ({ payload }) => rememberTour(payload),
+    actionCreator: tourSkipped,
+    effect: ({ payload }) => rememberSkip(payload),
   })
 
   const store = configureStore({

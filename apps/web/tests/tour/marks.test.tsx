@@ -33,12 +33,21 @@ const api = setUpMockApi()
 const anyOf = (words: string[]) => new RegExp(words.join('|'))
 const REASON = anyOf(['Longest excursion', ...Object.values(REASON_LABEL)])
 const DECISION = anyOf(Object.values(DECISION_LABEL))
-const EXCURSION_MARKER = { name: /^Go to .+ excursion at/ }
 
 type Claims = Record<string, (element: HTMLElement, url: string) => void | Promise<void>>
 
 /** Where the tour only points: what the element has to be for the text to be true. */
 const POINTED_AT: Claims = {
+  patterns: (section) => {
+    expect(section).toHaveTextContent('What the flagged welds have in common')
+    expect(section).toHaveTextContent(/share one|Nothing stands out/)
+  },
+  'pattern-close': (button) => expect(button).toHaveAccessibleName('Cause fixed'),
+  'pattern-steps': (steps) => {
+    expect(steps).toHaveTextContent('Where to look first')
+    expect(steps).toHaveTextContent('What to do next')
+  },
+
   // The review queue
   'awaiting-review': (count) => {
     expect(count).toHaveAccessibleName(/^Awaiting review [\d,]+$/)
@@ -56,9 +65,6 @@ const POINTED_AT: Claims = {
   },
 
   // The overview
-  headline: (headline) => {
-    expect(headline).toHaveTextContent(/of its welds out of window|No cell or procedure stands out/)
-  },
   // Over a longer period the chart shows weeks.
   trend: (chart) => expect(chart).toHaveAccessibleName('Rate by day'),
   // The small line in the bars is explained above them.
@@ -78,11 +84,6 @@ const POINTED_AT: Claims = {
     const names = [...facts.querySelectorAll('dt')].map((name) => name.textContent)
     expect(names).toEqual(expect.arrayContaining(['Joint', 'Procedure', 'Operator']))
     expect(facts).toHaveTextContent(/revision \d/)
-  },
-  // A signal that stayed in its window, beside one that did not.
-  'other-signal': (chart) => {
-    expect(within(chart).queryByRole('button', EXCURSION_MARKER)).toBeNull()
-    expect(screen.getByRole('button', EXCURSION_MARKER)).toBeInTheDocument()
   },
   rule: (rule) => expect(rule).toHaveTextContent(`Rule ${RULE_VERSION}: excursions count from`),
   history: (decisions) => {
@@ -177,7 +178,8 @@ describe('the scripts of the tours', { timeout: 20_000 }, () => {
       hasVideo: true,
       video: { url: '/media/showcase-pool.mp4', offsetMs: 0 },
     }
-    expect(await follow('qa')).toEqual([])
+    // No fault of the mock data gathers anywhere, so there is no card to point at.
+    expect(await follow('qa')).toEqual(['pattern-steps', 'pattern-close'])
     // One more press would record the decision. It is left to the visitor.
     expect(screen.getByRole('button', { name: 'Record decision' })).toBeEnabled()
     expectNothingSent()

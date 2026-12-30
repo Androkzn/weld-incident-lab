@@ -12,6 +12,9 @@ import {
   type WeldRow,
 } from './weld-row.ts'
 
+/** What a check `f` found, as the contract names it. */
+const FINDING_SQL = "CASE f.status WHEN 'out_of_window' THEN f.parameter ELSE f.reason END"
+
 /** Same mapping as the schema comment on weld.urgency. */
 const URGENCY: Record<CheckStatus, number> = { out_of_window: 2, not_verifiable: 1, in_window: 0 }
 
@@ -29,6 +32,15 @@ export function queueStatement(query: WeldListQuery): { text: string; values: un
   }
   if (query.cellId !== undefined) conditions.push(`w.cell_id = ${bind(query.cellId)}::bigint`)
   if (query.wpsId !== undefined) conditions.push(`w.wps_id = ${bind(query.wpsId)}::bigint`)
+  if (query.software !== undefined) conditions.push(`w.software_version = ${bind(query.software)}`)
+  if (query.finding) {
+    // A weld out of window is found by its parameters, one that is not verifiable by its reasons.
+    conditions.push(
+      `EXISTS (SELECT 1 FROM weld_check f
+                WHERE f.weld_id = w.id AND f.evaluation_no = w.evaluation_no AND f.status = w.check_status
+                  AND ${FINDING_SQL} = ANY(${bind(query.finding)}::text[]))`,
+    )
+  }
   if (query.from) conditions.push(`w.started_at >= ${bind(query.from)}::timestamptz`)
   if (query.to) conditions.push(`w.started_at <= ${bind(query.to)}::timestamptz`)
   // "Unreviewed" means no decision on the current evaluation (AC4.5), which is what needs_review holds.

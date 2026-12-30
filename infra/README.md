@@ -60,7 +60,15 @@ so a repeated slice never duplicates. After a timeout, wait a few minutes first:
 dead connection's locks until it notices.
 
 **Changed names.** The migrate step runs on every deployment and also brings the names of shops, the sites of
-cells and the descriptions of procedures up to date, so a loaded database needs no new seed for them.
+cells and the descriptions of procedures up to date, so a loaded database needs no new seed for them. After it, `{"action":"relabel"}` gives the welds
+of a loaded database the software versions of the generator (spec D13), and touches nothing else. It needs the
+`SEED` and `SEED_PROFILE` the database was loaded with, and `deploy.sh` prints how many welds changed.
+
+**An update of a running system.** The new API is live a moment before the migrations run. When a migration
+adds a column the API reads, as 0012 does with `severity`, the queue answers with an error until it is done.
+Migrations 0012 and 0013 also rebuild the indexes of the queue, which blocks reads of the welds meanwhile. To
+go back, deploy the commit from before. The added columns can stay: the old API does not read them. But the
+indexes in the old queue order are gone, so its queue gives the right order and is slower than it was.
 
 ## Seed size and time (expectations from before the first deployment)
 

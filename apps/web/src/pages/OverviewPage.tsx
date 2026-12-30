@@ -1,10 +1,12 @@
 import { useSearchParams } from 'react-router-dom'
-import { useFiltersQuery, useSummaryQuery } from '../api/api.ts'
+import { useFiltersQuery, usePatternsQuery, useSummaryQuery } from '../api/api.ts'
 import { describeError } from '../api/errors.ts'
 import { OverviewView, type OverviewPeriod } from '../features/overview/index.tsx'
+import { Patterns } from '../features/patterns/index.tsx'
 import { queuePath, type UrlFilters } from '../queue/filtersCodec.ts'
-import { DEFAULT_PERIOD, periodDates, periodFromParam } from '../queue/period.ts'
+import { DEFAULT_PERIOD, PERIOD_IN_WORDS, periodDates, periodFromParam } from '../queue/period.ts'
 import { useTimeZone } from '../ui/time-zone.ts'
+import { useClosePattern } from './useClosePattern.ts'
 
 export function OverviewPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -15,6 +17,10 @@ export function OverviewPage() {
   const dates = periodDates(period, options.data?.range.to, timeZone)
   // The period's dates depend on the newest record, so there is nothing to ask before it is known.
   const summary = useSummaryQuery(dates, { skip: !options.data, refetchOnMountOrArgChange: 30 })
+
+  const patterns = usePatternsQuery(dates, { skip: !options.data, refetchOnMountOrArgChange: 30 })
+
+  const onClose = useClosePattern(patterns.currentData)
 
   const failure = options.error ?? summary.error
   const shown = summary.data
@@ -43,6 +49,14 @@ export function OverviewPage() {
         summary={shown}
         filterOptions={options.data}
         queueHref={queueHref}
+        insights={
+          <Patterns
+            report={patterns.currentData ?? (patterns.isError ? null : undefined)}
+            period={PERIOD_IN_WORDS[period]}
+            queueHref={(filters) => queuePath({ ...filters, ...dates })}
+            onClose={onClose}
+          />
+        }
       />
     </div>
   )

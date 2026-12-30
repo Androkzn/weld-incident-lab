@@ -22,12 +22,23 @@ export type Stop = {
 /** The working day of each role, from the page it starts on (see LANDING). */
 export const TOURS: Record<Role, readonly Stop[]> = {
   qa: [
-    { mark: 'awaiting-review', text: 'These welds are waiting for a person. I start here.' },
-    { mark: 'why-listed', show: 'weld-row', text: 'Each row says why the weld is on my list.' },
+    { mark: 'patterns', text: 'I start here: what do the flagged welds have in common?' },
+    {
+      mark: 'pattern-steps',
+      show: 'pattern',
+      text: 'One cause behind many welds: where to look, and what to do.',
+      optional: true,
+    },
+    {
+      mark: 'pattern-close',
+      show: 'pattern',
+      text: 'Once it is fixed, I close the whole group.',
+      optional: true,
+    },
     {
       mark: 'weld-link',
       show: 'weld-row',
-      text: 'I open the top one: it went far outside its limits, and for long.',
+      text: 'Then single welds, the most severe first. I open the top one.',
       press: true,
     },
     { mark: 'weld-summary', text: 'This tells me what happened, how far and for how long.' },
@@ -36,12 +47,6 @@ export const TOURS: Record<Role, readonly Stop[]> = {
       show: 'signals',
       text: 'I zoom in on the moment it crossed the limit.',
       press: true,
-      optional: true,
-    },
-    {
-      mark: 'other-signal',
-      show: 'signals',
-      text: 'Did other signals move too? That helps me find the cause.',
       optional: true,
     },
     {
@@ -68,7 +73,13 @@ export const TOURS: Record<Role, readonly Stop[]> = {
     },
   ],
   manager: [
-    { mark: 'headline', text: 'I read this first: does any cell stand out?' },
+    { mark: 'patterns', text: 'I read this first: is one cause behind many of the flags?' },
+    {
+      mark: 'pattern-steps',
+      show: 'pattern',
+      text: 'What to check, and how many more to expect if nobody does.',
+      optional: true,
+    },
     { mark: 'period-90d', text: 'Was it like this before? I switch to 90 days.', press: true },
     { mark: 'trend', text: 'I look at the whole shop by day: is the rate going up?' },
     {
@@ -125,7 +136,7 @@ export const TOURS: Record<Role, readonly Stop[]> = {
 
 /** What the visitor can do next, on the page where the tour of the role ends. */
 export const YOUR_TURN: Record<Role, string> = {
-  qa: 'Record this decision, or go back and open another weld.',
+  qa: 'Record this decision, or go back and close a fixed cause.',
   manager: 'Open one of these welds, or go back to the overview.',
   auditor: 'Export the file, or check another weld.',
 }

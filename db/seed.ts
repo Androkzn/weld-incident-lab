@@ -3,6 +3,8 @@ import { DEFAULT_RULE, evaluateWeld } from '@weld/core'
 import { generateWelds, referenceData, toEvaluateInput, type SeedProfile } from '@weld/synth'
 import { loadRecords, loadReference, type LoadReport } from './load.ts'
 
+export { relabelSoftware } from './relabel.ts'
+
 /**
  * Loads synthetic weld records into a migrated database.
  * The exported names and types here are a frozen contract: the deployment task calls them.

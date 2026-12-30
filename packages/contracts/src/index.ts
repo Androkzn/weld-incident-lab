@@ -86,6 +86,8 @@ export type ApiError = z.infer<typeof ApiError>
 // ---------- Session ----------
 
 export const DemoSessionRequest = z.object({
+  /** Made up by the browser and kept in its tab, so that a visitor stays one person when the role changes. */
+  visitor: z.uuid().optional(),
   tenant: z.string().min(1).max(64),
   role: Role,
 })
@@ -155,6 +157,7 @@ export type WpsRef = z.infer<typeof WpsRef>
 export const FilterOptions = z.object({
   cells: z.array(CellRef),
   procedures: z.array(WpsRef),
+  softwareVersions: z.array(z.string()),
   /** Start time of the oldest and newest weld of this tenant; null when there are none. */
   range: z.object({ from: IsoDateTime.nullable(), to: IsoDateTime.nullable() }),
   lastIngestedAt: IsoDateTime.nullable(),
@@ -168,10 +171,22 @@ function queryList<T extends z.ZodType>(item: T) {
   return z.preprocess((value) => (typeof value === 'string' ? value.split(',') : value), z.array(item).max(8))
 }
 
+/** What a check found: a parameter that left its window, or the reason why one could not be verified. */
+export const Finding = z.enum([...Parameter.options, ...NotVerifiableReason.options])
+export type Finding = z.infer<typeof Finding>
+
+/** The two results a person has to look at. */
+export const FlaggedStatus = CheckStatus.extract(['out_of_window', 'not_verifiable'])
+export type FlaggedStatus = z.infer<typeof FlaggedStatus>
+
 export const WeldListQuery = z.object({
   status: queryList(CheckStatus).optional(),
   cellId: z.coerce.number().int().optional(),
   wpsId: z.coerce.number().int().optional(),
+  /** Exact controller software version. */
+  software: z.string().trim().min(1).max(64).optional(),
+  /** Welds with at least one of these findings on their current evaluation. */
+  finding: queryList(Finding).optional(),
   from: IsoDateTime.optional(),
   to: IsoDateTime.optional(),
   review: ReviewFilter.optional(),
@@ -263,6 +278,76 @@ export type Summary = z.infer<typeof Summary>
 /** The counts above the review queue, for the same period. Far cheaper than the summary: nothing is grouped. */
 export const Totals = Summary.pick({ totals: true, awaitingReview: true })
 export type Totals = z.infer<typeof Totals>
+
+const PatternCounts = { flagged: z.number().int(), welds: z.number().int() }
+
+const PatternFactorRef = z.discriminatedUnion('dimension', [
+  z.object({ dimension: z.literal('software'), version: z.string() }),
+  z.object({ dimension: z.literal('cell'), cell: CellRef }),
+  z.object({ dimension: z.literal('procedure'), procedure: WpsRef }),
+])
+
+/** One thing flagged welds have in common (spec D13). A lead, not a proven cause. */
+export const Pattern = z.object({
+  status: FlaggedStatus,
+  factor: PatternFactorRef,
+  findings: z.array(Finding).min(1),
+  ...PatternCounts,
+  otherFlagged: z.number().int(),
+  otherWelds: z.number().int(),
+  /** The cells behind it, the most flagged welds first. */
+  cells: z.array(z.object({ cell: CellRef, ...PatternCounts })),
+  /** Set when the same pattern was closed before and stands out again among the welds since (AC17.2). */
+  returned: z.object({ note: z.string(), closedBy: z.string(), closedAt: IsoDateTime }).nullable(),
+})
+export type Pattern = z.infer<typeof Pattern>
+
+/** A cause that was fixed. Its pattern is left out until the welds since then show it again. */
+export const ClosedPattern = z.object({
+  status: FlaggedStatus,
+  factor: PatternFactorRef,
+  note: z.string(),
+  closedBy: z.string(),
+  closedAt: IsoDateTime,
+  /** Welds of the factor since then, and those of them with the same status, inside the period. */
+  weldsSince: z.number().int(),
+  flaggedSince: z.number().int(),
+  /** True when the pattern stands out again. */
+  hasReturned: z.boolean(),
+})
+export type ClosedPattern = z.infer<typeof ClosedPattern>
+
+export const PatternReport = z.object({
+  from: IsoDateTime.nullable(),
+  to: IsoDateTime.nullable(),
+  /** Flagged welds in the period, and how many of them belong to a pattern. */
+  flagged: z.number().int(),
+  covered: z.number().int(),
+  patterns: z.array(Pattern),
+  /** Newest closing first. */
+  closed: z.array(ClosedPattern),
+  /** Start of the newest weld that was compared; null when there are none. */
+  newest: IsoDateTime.nullable(),
+})
+export type PatternReport = z.infer<typeof PatternReport>
+
+/** Closes a pattern: the cause was found and fixed. It decides nothing about the welds themselves. */
+export const ClosePattern = z.object({
+  status: FlaggedStatus,
+  factor: z.discriminatedUnion('dimension', [
+    z.object({ dimension: z.literal('software'), value: z.string().trim().min(1).max(64) }),
+    z.object({ dimension: z.literal('cell'), value: z.number().int() }),
+    z.object({ dimension: z.literal('procedure'), value: z.number().int() }),
+  ]),
+  /** `newest` of the report the person saw. Later welds are compared on their own. */
+  seenUntil: IsoDateTime,
+  note: z.string().trim().min(1).max(500),
+  idempotencyKey: z.string().min(8).max(64),
+})
+export type ClosePattern = z.infer<typeof ClosePattern>
+
+export const PatternClosed = z.object({ closed: z.literal(true) })
+export type PatternClosed = z.infer<typeof PatternClosed>
 
 // ---------- Weld detail ----------
 
@@ -512,6 +597,8 @@ export const ROUTES = {
   filters: '/v1/filters',
   summary: '/v1/summary',
   totals: '/v1/totals',
+  patterns: '/v1/patterns',
+  patternClosings: '/v1/patterns/closings',
   welds: '/v1/welds',
   weld: '/v1/welds/:uid',
   signals: '/v1/welds/:uid/signals',

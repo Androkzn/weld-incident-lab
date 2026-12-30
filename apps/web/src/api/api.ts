@@ -3,6 +3,8 @@ import {
   DemoDataset,
   DemoOptions,
   FilterOptions,
+  PatternClosed,
+  PatternReport,
   Review,
   ROUTES,
   Session,
@@ -13,6 +15,7 @@ import {
   User,
   WeldDetail,
   WeldListPage,
+  type ClosePattern,
   type CreateReview,
   type DemoSessionRequest,
   type SignalsQuery,
@@ -63,7 +66,7 @@ export const api = createApi({
       status: 200,
     }
   },
-  tagTypes: ['Weld', 'Signals', 'Queue'],
+  tagTypes: ['Weld', 'Signals', 'Queue', 'Patterns'],
   endpoints: (build) => ({
     health: build.query<z.infer<typeof Health>, void>({
       query: () => ({ url: ROUTES.health }),
@@ -100,6 +103,12 @@ export const api = createApi({
       providesTags: ['Queue'],
       responseSchema: Totals,
     }),
+    patterns: build.query<PatternReport, SummaryQuery>({
+      query: ({ from, to }) => ({ url: withQuery(ROUTES.patterns, filtersToSearchParams({ from, to })) }),
+      // Not 'Queue': a decision changes what is waiting, not what was found.
+      providesTags: ['Patterns'],
+      responseSchema: PatternReport,
+    }),
     welds: build.infiniteQuery<WeldListPage, UrlFilters, string | null>({
       infiniteQueryOptions: {
         initialPageParam: null,
@@ -133,6 +142,11 @@ export const api = createApi({
       invalidatesTags: (_result, error, { uid }) => (error ? [] : [{ type: 'Weld', id: uid }, 'Queue']),
       responseSchema: Review,
     }),
+    closePattern: build.mutation<PatternClosed, ClosePattern>({
+      query: (body) => ({ url: ROUTES.patternClosings, method: 'POST', body }),
+      invalidatesTags: (_result, error) => (error ? [] : ['Patterns']),
+      responseSchema: PatternClosed,
+    }),
     // A mutation so that every export is a new request: each one is audited (AC6.4).
     evidencePackage: build.mutation<string, string>({
       query: (uid) => ({ url: weldPath(ROUTES.evidencePackage, uid), asText: true }),
@@ -142,10 +156,12 @@ export const api = createApi({
 })
 
 export const {
+  useClosePatternMutation,
   useDemoDatasetQuery,
   useDemoOptionsQuery,
   useDemoSessionMutation,
   useFiltersQuery,
+  usePatternsQuery,
   useSummaryQuery,
   useTotalsQuery,
   useWeldsInfiniteQuery,

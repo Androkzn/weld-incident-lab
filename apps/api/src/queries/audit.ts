@@ -1,7 +1,7 @@
 import type { AuditEvent } from '@weld/contracts'
 import type pg from 'pg'
 
-export type AuditAction = 'signed_in' | 'review_recorded' | 'evidence_exported'
+export type AuditAction = 'signed_in' | 'review_recorded' | 'pattern_closed' | 'evidence_exported'
 
 export type Actor = { sub: string; name: string; role: string }
 

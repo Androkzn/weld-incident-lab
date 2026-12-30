@@ -3,6 +3,14 @@ import type { OverviewPeriod } from '../features/overview/index.tsx'
 export const PERIODS: readonly OverviewPeriod[] = ['7d', '30d', '90d', 'all']
 export const DEFAULT_PERIOD: OverviewPeriod = '30d'
 
+/** How a sentence names a period. */
+export const PERIOD_IN_WORDS: Record<OverviewPeriod, string> = {
+  '7d': 'the last 7 days',
+  '30d': 'the last 30 days',
+  '90d': 'the last 90 days',
+  all: 'all time',
+}
+
 const DAYS: Record<Exclude<OverviewPeriod, 'all'>, number> = { '7d': 7, '30d': 30, '90d': 90 }
 
 export const periodFromParam = (value: string | null): OverviewPeriod =>

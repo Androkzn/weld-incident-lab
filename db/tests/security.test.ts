@@ -11,6 +11,7 @@ const APPEND_ONLY = [
   'weld_unverified_span',
   'review',
   'audit_event',
+  'pattern_closing',
 ]
 const TENANT_TABLES = [
   'cell',
@@ -25,6 +26,7 @@ const TENANT_TABLES = [
   'weld_unverified_span',
   'review',
   'audit_event',
+  'pattern_closing',
 ]
 const DENIED = '42501'
 
@@ -47,6 +49,14 @@ beforeAll(async () => {
   const idOf = (slug: string) => tenants.rows.find((row) => row.slug === slug)?.id ?? 0
   alpha = idOf('alpha')
   beta = idOf('beta')
+  for (const tenant of [alpha, beta]) {
+    await database.owner.query(
+      `INSERT INTO pattern_closing (tenant_id, status, dimension, value, seen_until, note, closed_by,
+         closed_by_id, idempotency_key, body_hash)
+       VALUES ($1, 'out_of_window', 'cell', '1', now(), 'Tip replaced', 'QA', 'seed:QA', 'key', 'x')`,
+      [tenant],
+    )
+  }
   const welds = await database.owner.query<{ tenant_id: number; id: string }>(
     'SELECT tenant_id, min(id)::text AS id FROM weld GROUP BY tenant_id',
   )

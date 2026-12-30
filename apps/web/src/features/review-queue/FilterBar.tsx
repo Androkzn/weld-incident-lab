@@ -1,8 +1,8 @@
-import { CheckScope, ReviewFilter, type FilterOptions } from '@weld/contracts'
+import { CheckScope, Finding, ReviewFilter, type FilterOptions } from '@weld/contracts'
 import { useId, useState, type FormEvent } from 'react'
 import { Icon } from '../../ui/Icon.tsx'
 import { useTimeZone } from '../../ui/time-zone.ts'
-import { SCOPE_LABEL, STATUS_LABEL } from '../../ui/vocabulary.ts'
+import { PARAMETER_LABEL, REASON_LABEL, SCOPE_LABEL, STATUS_LABEL } from '../../ui/vocabulary.ts'
 import { dayOf, endOfDay, startOfDay } from './dates.ts'
 import styles from './FilterBar.module.css'
 import type { QueueFilters } from './contract.ts'
@@ -103,6 +103,17 @@ function FindBox({ filters, onFiltersChange }: Pick<Props, 'filters' | 'onFilter
 const toId = (value: string | undefined): number | undefined =>
   value === undefined ? undefined : Number(value)
 
+const FINDING_LABEL: Record<Finding, string> = { ...PARAMETER_LABEL, ...REASON_LABEL }
+const labelOf = (findings: readonly Finding[]): string =>
+  findings.map((finding) => FINDING_LABEL[finding]).join(' or ')
+
+/** One finding, or the several that a pattern came with. */
+function findingChoices(selected: readonly Finding[] | undefined): Choice[] {
+  const single = Finding.options.map((finding) => ({ value: finding, label: FINDING_LABEL[finding] }))
+  if (!selected || selected.length < 2) return single
+  return [{ value: selected.join(','), label: labelOf(selected) }, ...single]
+}
+
 const NO_PROCEDURE = 'none'
 
 /** One control for two filters that exclude each other: a procedure, or none at all. */
@@ -116,6 +127,8 @@ export function FilterBar({ filters, filterOptions, onFiltersChange }: Props) {
   const panelId = useId()
   const moreSet = [
     filters.wpsId,
+    filters.software,
+    filters.finding,
     filters.procedureLinked,
     filters.scope,
     filters.from,
@@ -193,6 +206,23 @@ export function FilterBar({ filters, filterOptions, onFiltersChange }: Props) {
           value={filters.procedureLinked === false ? NO_PROCEDURE : String(filters.wpsId ?? '')}
           choices={[...procedures, { value: NO_PROCEDURE, label: 'No procedure linked' }]}
           onChange={(value) => onFiltersChange(withProcedure(filters, value))}
+        />
+        <SelectFilter
+          label="Software version"
+          anyLabel="All versions"
+          value={filters.software ?? ''}
+          choices={(filterOptions?.softwareVersions ?? []).map((version) => ({
+            value: version,
+            label: version,
+          }))}
+          onChange={(value) => set('software', value)}
+        />
+        <SelectFilter
+          label="Finding"
+          anyLabel="Any"
+          value={filters.finding?.join(',') ?? ''}
+          choices={findingChoices(filters.finding)}
+          onChange={(value) => set('finding', Finding.array().safeParse(value?.split(',')).data)}
         />
         <SelectFilter
           label="Check scope"

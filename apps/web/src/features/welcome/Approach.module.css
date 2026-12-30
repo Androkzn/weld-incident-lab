@@ -1,0 +1,163 @@
+.section {
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* Each part is narrower than the one before: thousands become a few. */
+.funnel {
+  display: grid;
+  grid-template-columns: 5fr 4fr 4fr;
+  gap: var(--space-5);
+  margin: 0;
+}
+
+.funnel > div {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+.funnel > div:last-child {
+  border-color: var(--entry-line);
+  background: var(--entry-ground);
+}
+
+.funnel > div:not(:last-child)::after {
+  position: absolute;
+  top: 50%;
+  right: calc(-1 * var(--space-5) / 2 - 2px);
+  width: 10px;
+  height: 10px;
+  border: solid var(--color-accent);
+  border-width: 2px 2px 0 0;
+  content: '';
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.funnel dd {
+  margin: 0;
+  color: var(--color-accent-strong);
+  font-size: 2rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.funnel dt {
+  color: var(--color-muted);
+  text-wrap: pretty;
+}
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  counter-reset: stage;
+  list-style: none;
+}
+
+.stages li {
+  padding-top: var(--space-3);
+  border-top: 3px solid var(--color-accent);
+  counter-increment: stage;
+}
+
+.stages h3 {
+  font-size: 1.0625rem;
+}
+
+.stages h3::before {
+  color: var(--color-accent);
+  content: counter(stage) '. ';
+}
+
+.stages p {
+  color: var(--color-muted);
+  text-wrap: pretty;
+}
+
+.gains {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gains li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+.gains .role {
+  grid-column: 2;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.gains h3,
+.gains p {
+  grid-column: 1 / -1;
+  text-wrap: pretty;
+}
+
+.gains h3 {
+  font-size: 1.1875rem;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.example {
+  padding: var(--space-4) var(--space-5);
+  border-left: var(--space-1) solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  text-wrap: pretty;
+}
+
+@media (max-width: 860px) {
+  .funnel,
+  .gains {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .funnel > div:not(:last-child)::after {
+    top: auto;
+    right: auto;
+    bottom: calc(-1 * var(--space-5) / 2 - 2px);
+    left: 50%;
+    transform: translateX(-50%) rotate(135deg);
+  }
+
+  .stages {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .stages li {
+    padding: 0 0 0 var(--space-3);
+    border-top: 0;
+    border-left: 3px solid var(--color-accent);
+  }
+
+  .gains li {
+    padding: var(--space-4);
+  }
+}

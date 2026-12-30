@@ -48,6 +48,12 @@ These are assumptions written down so that a welding engineer can correct them. 
 - **D10 Weld status.** `out_of_window` if any parameter is; otherwise `not_verifiable` if any parameter is; otherwise `in_window`. `not_in_scope` parameters do not change the status. They set **check scope** to `partial`. A record with no parameter in scope is `not_verifiable`: nothing was checked.
 - **D11 In window is not a verdict.** It means no excursion was found in the parameters this source measures. The product never says a weld is good.
 - **D12 Rule version.** Every evaluation stores what is needed to reproduce it from its samples and state timeline: rule version, thresholds, the window limits as they were, and a digest of the samples it read. A new rule version adds results; it never rewrites earlier ones.
+- **D13 Pattern.** Something flagged welds have in common: a cell, a software version or a procedure (the factor) with one or more findings, which are parameters outside their window or reasons why a weld is not verifiable. A pattern is a lead, not a proven cause.
+  - The rate of a finding among the welds of the factor is compared with the rate among all other welds of the period. The factor stands out when both sides hold at least 50 welds, at least 10 welds of the factor have the finding, its rate is at least twice that of the others, and the difference is at least 4 standard errors. A few hundred comparisons are made at once, so a lower bar would name chance.
+  - The factor that stands out most is named first. Its welds are then set aside and the rest is compared again. Otherwise a version that also runs on a troubled cell would be named for what the cell does. What is named must also stand out among all welds, because that is how it is shown.
+  - Two signals often move together. A further finding joins a pattern only if the factor stands out on it among the welds without the findings already named.
+  - When a version runs on one cell only, the two cannot be told apart. The cell is named, because a person can go there.
+  - Welds without a linked procedure cannot be checked at all. "No procedure" is never named as a pattern.
 
 Default thresholds (rule `2026.1`): `arcStartExcludeMs` 500, `arcEndExcludeMs` 300, `minExcursionMs` 200, `minCoveragePct` 95, `maxOutsidePct` 5.
 
@@ -62,7 +68,7 @@ Every criterion has at least one automated test whose name starts with its ID. T
 
 ### R1 Review queue
 - **AC1.1** Default order: `out_of_window`, then `not_verifiable`, then `in_window`; inside a status by severity (D8b, highest first), then start time (newest first).
-- **AC1.2** Filters: status, cell, WPS or no linked WPS, check scope, time range, review state, has video, exact weld or job number. Filters are kept in the URL.
+- **AC1.2** Filters: status, cell, WPS or no linked WPS, software version, finding, check scope, time range, review state, has video, exact weld or job number. Filters are kept in the URL.
 - **AC1.3** Keyset pagination. A page of 50 from the full seed returns in under 150 ms at p95 on the reference machine; the same holds for the default view and for each single filter. Measurements are recorded in `docs/performance.md`.
 - **AC1.5** The queue opens on what needs work: flagged welds without a decision on their current evaluation. Records still being received are not listed.
 - **AC1.4** Each row states why it is listed: the flagged parameters or the not-verifiable reason. Status is never shown by colour alone.
@@ -163,11 +169,25 @@ Every criterion has at least one automated test whose name starts with its ID. T
 - **AC14.9** The test signs in by itself and keeps these sessions in memory. The visitor's session is neither used nor changed. Starting it twice runs it once, and leaving the page ends it.
 
 ### R15 Guided tours
-- **AC15.1** Choosing a role on the first page or in the header opens the page of that role (AC13.6) and starts its tour. The tour starts by itself only once per role and browser tab; the header starts it again at any time. A visitor who asked for a weld or a page gets that page and no tour.
+- **AC15.1** Choosing a role on the first page or in the header opens the page of that role (AC13.6) and starts its tour. It starts by itself each time until the visitor presses "Skip tour", for each role on its own and in that browser tab; the header starts it again at any time. A visitor who asked for a weld or a page gets that page and no tour.
 - **AC15.2** The tour works through the role's own task on the live pages. It presses the real controls, one stop after the other, and says at each what the person does.
 - **AC15.3** The visitor can skip the tour at any moment. A press on the page or Escape ends it too, and the press does what it always does. The visitor continues where the tour was.
 - **AC15.4** A tour records no decision and downloads no file. It leaves both to the visitor.
 - **AC15.5** For a visitor who asked for less motion nothing moves by itself: the tour waits for "Next".
+
+### R16 Patterns
+- **AC16.1** The rule of D13 names a factor that stands out, and names nothing when none does or when there are too few welds to compare.
+- **AC16.2** A factor is not named for what another one causes, and a signal that only moves together with another one is not named as a finding of its own.
+- **AC16.3** The link of a pattern opens the queue filtered to exactly the welds it counts: status, factor, findings and period.
+- **AC16.4** Patterns are the first thing on the start page of the quality engineer, for the last 30 days up to the newest record, and on the overview, for its period. The page says so when nothing stands out or when the comparison is not available. The list of welds does not wait for them.
+- **AC16.5** Each pattern says where to look first and what to do next. For a period with dates it also says how many such welds a week the past rate would give, beside the number at the rate of the other welds. This is the past rate carried on, not a forecast.
+- **AC16.6** The first page says how the product gets from many flagged welds to a few things to check, and what each role gains from it.
+- **AC16.7** The generated data holds a case planted on purpose: during the last quarter of the period the robots of Northline, at two sites, also run software version 4.3.0, and most of their wire feed deviations happen on it. The rule finds the version by name. The documents say that it is planted.
+
+### R17 Fixed causes
+- **AC17.1** `qa` can close a pattern with a note of up to 500 characters: its cause is fixed. It leaves the list for the welds seen so far. It decides nothing about those welds, and the page says so. `manager` and `auditor` get 403. Repeating the request with the same key records it once (AC4.3).
+- **AC17.2** Welds after a closing are compared on their own. If the pattern stands out among them, it is back and shows what was done before.
+- **AC17.3** Fixed causes stay listed with who closed them, when, the note and what came in since: below the patterns, and above the decided welds for the auditor. A closing cannot be changed or removed, and writes an audit event. In the public demo each visitor sees only their own, in every role, until the nightly reset.
 
 ## 5. Out of scope
 
@@ -176,6 +196,8 @@ Every criterion has at least one automated test whose name starts with its ID. T
 - Comparing arc-on time across source classes.
 - WPS, PQR and welder qualification management.
 - Real-time alerting. Checks run when a record closes.
+- Early warning before a limit is crossed. A signal that drifts slowly towards its limit is in window, and nothing here notices the drift. It needs the mean position of each signal in its window, stored per weld.
+- Proving a cause. Patterns say where to look (D13).
 - Shifts. Days are supported; shift calendars are not.
 
 ## 6. Open assumptions to confirm with a welding engineer
@@ -189,6 +211,7 @@ Every criterion has at least one automated test whose name starts with its ID. T
 7. Root, fill and cap passes normally have different windows. Here a window belongs to a WPS revision and state only.
 8. 5 % is a sensible limit for the share outside (D8a).
 9. Time outside times distance outside is a useful order for the queue (D8b), and a window width of current matters as much as one of voltage or speed.
+10. The next steps shown with a pattern (AC16.5) are general checks, such as contact tip, wire feed and ground connection. The right order for a real cell is for its engineers to say.
 
 ## 7. Known limits
 

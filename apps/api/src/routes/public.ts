@@ -76,12 +76,12 @@ export function publicRoutes({
         schema: { body: DemoSessionRequest, response: { 200: Session, ...errorResponses } },
       },
       async (request) => {
-        const { tenant: slug, role } = request.body
+        const { tenant: slug, role, visitor } = request.body
         const tenants = await database.listTenants()
         if (!tenants.some((tenant) => tenant.slug === slug)) throw notFound('Tenant')
 
-        // A new subject per sign-in: visitors of the demo are different people.
-        const sub = `${DEMO_SUBJECT_PREFIX}${randomUUID()}`
+        // A new subject per visitor: visitors of the demo are different people.
+        const sub = `${DEMO_SUBJECT_PREFIX}${visitor ?? randomUUID()}`
         const principal = { sub, name: DEMO_NAMES[role], role, tenant: slug }
         const tenant = await database.withTenant(slug, 'write', async (client, found) => {
           await recordAudit(client, { tenantId: found.id, actor: principal, action: 'signed_in' })
